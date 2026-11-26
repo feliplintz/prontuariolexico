@@ -1,0 +1,4689 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#FAF8F5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Diccionario" />
+  <title>Diccionario</title>
+
+  <!-- PWA Manifest e íconos (iOS / iPadOS / Android / Desktop) -->
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icon-180.png" />
+
+  <!-- Tipografías editoriales opcionales (con respaldo nativo Georgia / system-ui offline) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://generativelanguage.googleapis.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,600;6..72,700&display=swap" rel="stylesheet" />
+
+  <!-- Estilos locales compilados (funciona 100 % offline sin CDN) -->
+  <link rel="stylesheet" href="./styles.css" />
+
+  <style>
+    /* Base editorial, suavizado tipográfico y safe-areas iOS/iPadOS */
+    html {
+      scroll-behavior: smooth;
+      background-color: #FAF8F5;
+      color: #1C2430;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: #FAF8F5;
+      color: #1C2430;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      -webkit-tap-highlight-color: transparent;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+      overflow-x: hidden;
+    }
+
+    button, a, input, select, textarea {
+      touch-action: manipulation;
+    }
+
+    .font-editorial {
+      font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
+    }
+
+    /* Dimensiones seguras para SVGs en iPad y navegadores móviles */
+    svg.icon-svg {
+      flex-shrink: 0;
+      vertical-align: middle;
+    }
+
+    svg.icon-svg:not(.hidden) {
+      display: inline-block;
+    }
+
+    @keyframes fadeSlide {
+      from {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-panel {
+      animation: fadeSlide 0.16s ease-out;
+    }
+
+    @keyframes spinIcon {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .spin-icon {
+      animation: spinIcon 0.75s linear infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-ivory text-ink selection:bg-navy/15 selection:text-navy">
+
+  <!-- Contenedor principal -->
+  <div class="w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-9 space-y-5 pb-24">
+
+    <!-- =================================================================== -->
+    <!-- 1. ENCABEZADO MINIMALISTA: TÍTULO + FAVORITOS + CONFIGURACIÓN API   -->
+    <!-- =================================================================== -->
+    <header class="flex items-center justify-between gap-3 border-b border-hairline pb-4">
+      <h1 class="font-editorial text-2xl sm:text-3xl font-bold tracking-tight text-ink">
+        Diccionario
+      </h1>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Contador de favoritos ★ -->
+        <button
+          type="button"
+          id="headerFavBtn"
+          aria-label="Favoritos"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-gold-soft hover:bg-[#F5EBD4] border border-gold-border text-gold-text text-sm font-semibold transition-colors cursor-pointer min-h-[40px]"
+        >
+          <svg class="icon-svg" width="16" height="16" style="width:16px;height:16px;" viewBox="0 0 24 24" fill="#B8860B" aria-hidden="true">
+            <path d="M12 2.4l2.92 5.92 6.53.95-4.73 4.61 1.12 6.51L12 17.32l-5.84 3.07 1.12-6.51L2.55 9.27l6.53-.95L12 2.4z" />
+          </svg>
+          <span id="headerFavCount">0</span>
+        </button>
+
+        <!-- Botón discreto de configuración de API de Gemini -->
+        <button
+          type="button"
+          id="openSettingsBtn"
+          aria-label="Configuración de API"
+          title="Configuración de API"
+          class="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface hover:bg-navy-soft border border-hairline hover:border-navy/40 text-muted hover:text-navy transition-colors cursor-pointer"
+        >
+          <svg class="icon-svg" width="18" height="18" style="width:18px;height:18px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <!-- Punto indicador de estado de API Key (verde si está guardada, gris si falta) -->
+          <span
+            id="apiStatusDot"
+            class="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full border-2 border-surface bg-slate-300 transition-colors"
+          ></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- 2. BUSCADOR + CUADRÍCULA DE EXPRESIONES + BOTÓN "+ AÑADIR"          -->
+    <!-- =================================================================== -->
+    <section aria-label="Expresiones" class="space-y-3">
+      <!-- Buscador discreto por expresión o sinónimo -->
+      <div class="relative flex items-center">
+        <svg class="icon-svg pointer-events-none absolute left-3.5 text-muted/75" width="15" height="15" style="width:15px;height:15px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <input
+          type="text"
+          id="searchInput"
+          autocomplete="off"
+          placeholder="Buscar expresión o sinónimo..."
+          aria-label="Buscar expresión o sinónimo"
+          class="w-full pl-9 pr-9 py-2 rounded-xl bg-surface border border-hairline text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-navy/15 focus:border-navy/50 transition-all"
+        />
+        <button
+          type="button"
+          id="clearSearchBtn"
+          aria-label="Limpiar búsqueda"
+          class="hidden absolute right-2 p-1.5 rounded-lg text-muted hover:text-ink hover:bg-ivory transition-colors cursor-pointer"
+        >
+          <svg class="icon-svg" width="14" height="14" style="width:14px;height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div
+        id="buttonsGrid"
+        class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-2.5"
+      ></div>
+
+      <!-- Barra discreta para restaurar precargadas si el usuario borró alguna -->
+      <div id="restorePresetsBar" class="hidden flex items-center justify-end">
+        <button
+          type="button"
+          id="restorePresetsBtn"
+          class="text-xs font-medium text-muted hover:text-navy transition-colors cursor-pointer px-2 py-1 rounded-lg hover:bg-navy-soft/60"
+        ></button>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 3. PANEL DE RESULTADO DE LA EXPRESIÓN SELECCIONADA                  -->
+    <!-- =================================================================== -->
+    <section
+      id="detailPanel"
+      aria-live="polite"
+      class="bg-surface border border-hairline rounded-2xl p-4 sm:p-6 shadow-[0_1px_10px_-4px_rgba(27,42,74,0.06)]"
+    ></section>
+
+    <!-- =================================================================== -->
+    <!-- 4. SECCIÓN DE FAVORITOS                                             -->
+    <!-- =================================================================== -->
+    <section
+      id="favoritesSection"
+      aria-label="Favoritos"
+      class="hidden bg-surface border border-hairline rounded-2xl p-4 sm:p-6 shadow-[0_1px_10px_-4px_rgba(27,42,74,0.06)]"
+    ></section>
+
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL "+ AÑADIR" (MODO "EXPRESIÓN" Y MODO "POR IDEA")                 -->
+  <!-- ===================================================================== -->
+  <div
+    id="addModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-ink/40 backdrop-blur-[2px]"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="w-full max-w-md bg-surface border border-hairline rounded-2xl shadow-xl p-5 space-y-4 animate-panel">
+      <!-- Selector de modo + botón cerrar -->
+      <div class="flex items-center justify-between gap-3">
+        <div class="inline-flex p-1 rounded-xl bg-ivory border border-hairline" role="tablist">
+          <button
+            type="button"
+            id="tabExprBtn"
+            role="tab"
+            aria-selected="true"
+            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer bg-navy text-white"
+          >
+            Expresión
+          </button>
+          <button
+            type="button"
+            id="tabIdeaBtn"
+            role="tab"
+            aria-selected="false"
+            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer text-muted hover:text-ink"
+          >
+            Por idea
+          </button>
+          <button
+            type="button"
+            id="tabManualBtn"
+            role="tab"
+            aria-selected="false"
+            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer text-muted hover:text-ink"
+          >
+            Manual
+          </button>
+        </div>
+
+        <button
+          type="button"
+          id="closeAddModalBtn"
+          aria-label="Cerrar"
+          class="p-2 rounded-lg text-muted hover:text-ink hover:bg-ivory transition-colors cursor-pointer"
+        >
+          <svg class="icon-svg" width="18" height="18" style="width:18px;height:18px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Formulario -->
+      <form id="addForm" class="space-y-3.5">
+        <!-- Modo Expresión -->
+        <div id="exprInputContainer">
+          <input
+            type="text"
+            id="exprInput"
+            autocomplete="off"
+            placeholder="Ej.: debido a que, demostrar..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-hairline text-sm text-ink placeholder:text-muted/75 focus:outline-none focus:ring-2 focus:ring-navy/20 focus:border-navy transition-all"
+          />
+        </div>
+
+        <!-- Modo Por idea -->
+        <div id="ideaInputContainer" class="hidden">
+          <textarea
+            id="ideaInput"
+            rows="4"
+            placeholder="Describe la relación lógica o matiz argumentativo..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-hairline text-sm text-ink placeholder:text-muted/75 focus:outline-none focus:ring-2 focus:ring-navy/20 focus:border-navy transition-all resize-y"
+          ></textarea>
+        </div>
+
+        <!-- Modo Manual (sin IA) -->
+        <div id="manualInputContainer" class="hidden space-y-2.5">
+          <input
+            type="text"
+            id="manualLabelInput"
+            autocomplete="off"
+            placeholder="Expresión (ej.: A pesar de)"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-hairline text-sm text-ink placeholder:text-muted/75 focus:outline-none focus:ring-2 focus:ring-navy/20 focus:border-navy transition-all"
+          />
+          <textarea
+            id="manualSynonymsInput"
+            rows="3"
+            placeholder="Sinónimos separados por coma o salto de línea (opcional)..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-hairline text-sm text-ink placeholder:text-muted/75 focus:outline-none focus:ring-2 focus:ring-navy/20 focus:border-navy transition-all resize-y"
+          ></textarea>
+        </div>
+
+        <!-- Aviso de error en modal -->
+        <div
+          id="addModalErrorBox"
+          role="alert"
+          class="hidden text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5 leading-relaxed"
+        ></div>
+
+        <!-- Acciones -->
+        <div class="flex items-center justify-end gap-2 pt-0.5">
+          <button
+            type="button"
+            id="cancelAddModalBtn"
+            class="px-3.5 py-2 rounded-xl text-sm font-medium text-muted hover:text-ink hover:bg-ivory transition-colors cursor-pointer"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            id="submitAddModalBtn"
+            class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-navy hover:bg-navy-hover disabled:opacity-65 disabled:cursor-wait text-white text-sm font-medium transition-colors cursor-pointer"
+          >
+            <svg id="submitAddSpinner" class="icon-svg spin-icon hidden" width="16" height="16" style="width:16px;height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" stroke-opacity="0.25" />
+              <path d="M21 12a9 9 0 0 0-9-9" stroke-linecap="round" />
+            </svg>
+            <span id="submitAddBtnLabel">Generar</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL CONFIGURACIÓN DE API DE GEMINI Y SELECTOR DE MODELOS            -->
+  <!-- ===================================================================== -->
+  <div
+    id="settingsModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-ink/40 backdrop-blur-[2px]"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="settingsModalTitle"
+  >
+    <div class="w-full max-w-md bg-surface border border-hairline rounded-2xl shadow-xl p-5 space-y-4 animate-panel">
+      <!-- Encabezado del modal -->
+      <div class="flex items-center justify-between gap-3 pb-2 border-b border-hairline/80">
+        <h2 id="settingsModalTitle" class="font-editorial text-xl font-bold text-ink">
+          API de Gemini
+        </h2>
+        <button
+          type="button"
+          id="closeSettingsBtn"
+          aria-label="Cerrar"
+          class="p-2 rounded-lg text-muted hover:text-ink hover:bg-ivory transition-colors cursor-pointer"
+        >
+          <svg class="icon-svg" width="18" height="18" style="width:18px;height:18px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="settingsForm" class="space-y-4">
+        <!-- Campo API Key (oculto automáticamente cuando corre con puente local Antigravity) -->
+        <div id="apiKeyFieldGroup" class="space-y-1.5">
+          <label for="apiKeyInput" class="block text-xs font-semibold uppercase tracking-wider text-muted">
+            API Key de Gemini
+          </label>
+          <div class="relative flex items-center">
+            <input
+              type="password"
+              id="apiKeyInput"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="AIza..."
+              class="w-full pl-3.5 pr-11 py-2.5 rounded-xl bg-ivory border border-hairline text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-navy/20 focus:border-navy transition-all"
+            />
+            <button
+              type="button"
+              id="toggleKeyVisBtn"
+              aria-label="Mostrar u ocultar clave"
+              class="absolute right-2 p-1.5 rounded-lg text-muted hover:text-ink hover:bg-hairline/50 transition-colors cursor-pointer"
+            >
+              <!-- Ojo abierto -->
+              <svg id="eyeOpenIcon" class="icon-svg" width="16" height="16" style="width:16px;height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <!-- Ojo cerrado -->
+              <svg id="eyeClosedIcon" class="icon-svg hidden" width="16" height="16" style="width:16px;height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                <line x1="1" y1="1" x2="23" y2="23" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Selector de Modelo -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="modelSelect" class="block text-xs font-semibold uppercase tracking-wider text-muted">
+              Modelo
+            </label>
+            <button
+              type="button"
+              id="loadAccountModelsBtn"
+              class="inline-flex items-center gap-1.5 text-xs font-medium text-navy hover:text-navy-hover disabled:opacity-60 disabled:cursor-wait transition-colors cursor-pointer"
+            >
+              <svg id="loadModelsSpinner" class="icon-svg spin-icon hidden" width="13" height="13" style="width:13px;height:13px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" stroke-opacity="0.25" />
+                <path d="M21 12a9 9 0 0 0-9-9" stroke-linecap="round" />
+              </svg>
+              <span id="loadAccountModelsLabel">Cargar modelos de mi cuenta</span>
+            </button>
+          </div>
+
+          <select
+            id="modelSelect"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-hairline text-sm text-ink focus:outline-none focus:ring-2 focus:ring-navy/20 focus:border-navy transition-all cursor-pointer"
+          ></select>
+
+          <!-- Campo de modelo personalizado (visible solo cuando se elige "Personalizado...") -->
+          <div id="customModelContainer" class="hidden pt-1">
+            <input
+              type="text"
+              id="customModelInput"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Ej.: gemini-2.5-flash"
+              class="w-full px-3.5 py-2 rounded-xl bg-ivory border border-hairline text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-navy/20 focus:border-navy transition-all"
+            />
+          </div>
+        </div>
+
+        <!-- Mensaje de estado/error en el modal de configuración -->
+        <div
+          id="settingsFeedbackBox"
+          class="hidden text-xs rounded-xl px-3.5 py-2 leading-relaxed"
+        ></div>
+
+        <!-- Respaldo portable de palabras (.json) -->
+        <div class="pt-3 border-t border-hairline/80 flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-muted">
+            Respaldo
+          </span>
+          <div class="flex items-center gap-1.5">
+            <button
+              type="button"
+              id="exportDataBtn"
+              class="px-2.5 py-1.5 rounded-lg bg-ivory hover:bg-navy-soft border border-hairline text-xs font-medium text-ink hover:text-navy transition-colors cursor-pointer"
+            >
+              Exportar .json
+            </button>
+            <button
+              type="button"
+              id="importDataBtn"
+              class="px-2.5 py-1.5 rounded-lg bg-ivory hover:bg-navy-soft border border-hairline text-xs font-medium text-ink hover:text-navy transition-colors cursor-pointer"
+            >
+              Importar .json
+            </button>
+            <input
+              type="file"
+              id="importDataInput"
+              accept=".json,application/json"
+              class="hidden"
+            />
+          </div>
+        </div>
+
+        <!-- Botones inferiores -->
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button
+            type="button"
+            id="deleteKeyBtn"
+            class="text-xs font-medium text-muted hover:text-rose-700 hover:bg-rose-50 px-2.5 py-2 rounded-xl transition-colors cursor-pointer"
+          >
+            Eliminar clave
+          </button>
+
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              id="cancelSettingsBtn"
+              class="px-3.5 py-2 rounded-xl text-sm font-medium text-muted hover:text-ink hover:bg-ivory transition-colors cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              class="px-4 py-2 rounded-xl bg-navy hover:bg-navy-hover text-white text-sm font-medium transition-colors cursor-pointer"
+            >
+              Guardar
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL DE ACCESO PIN (SOLO SI EL SERVIDOR 24/7 TIENE PIN ACTIVADO)     -->
+  <!-- ===================================================================== -->
+  <div
+    id="pinGateModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-ink/45 backdrop-blur-[2px]"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="pinGateTitle"
+  >
+    <div class="w-full max-w-xs bg-surface border border-hairline rounded-2xl shadow-xl p-5 space-y-4 animate-panel">
+      <div class="space-y-1">
+        <h2 id="pinGateTitle" class="font-editorial text-xl font-bold text-ink">
+          Acceso privado
+        </h2>
+        <p class="text-xs text-muted">
+          Ingresa tu clave para conectar con Antigravity y sincronizar tus palabras.
+        </p>
+      </div>
+      <form id="pinGateForm" class="space-y-3">
+        <input
+          type="password"
+          id="pinGateInput"
+          autocomplete="current-password"
+          placeholder="Clave de acceso..."
+          class="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-hairline text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-navy/20 focus:border-navy transition-all"
+          required
+        />
+        <div
+          id="pinGateError"
+          role="alert"
+          class="hidden text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"
+        ></div>
+        <div class="flex items-center justify-end gap-2">
+          <button
+            type="button"
+            id="pinGateOfflineBtn"
+            class="px-3 py-2 rounded-xl text-xs font-medium text-muted hover:text-ink hover:bg-ivory transition-colors cursor-pointer"
+          >
+            Solo offline
+          </button>
+          <button
+            type="submit"
+            id="pinGateSubmitBtn"
+            class="px-4 py-2 rounded-xl bg-navy hover:bg-navy-hover text-white text-sm font-medium transition-colors cursor-pointer"
+          >
+            Entrar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TOAST BREVE DE CONFIRMACIÓN                                           -->
+  <!-- ===================================================================== -->
+  <div
+    id="toast"
+    aria-live="status"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-150"
+  >
+    <div class="px-4 py-2 rounded-full bg-ink text-white text-xs sm:text-sm font-medium shadow-lg whitespace-nowrap">
+      <span id="toastText"></span>
+    </div>
+  </div>
+
+  <!-- __DICCIONARIO_SEED__ -->
+
+  <!-- ===================================================================== -->
+  <!-- LÓGICA DE LA APLICACIÓN                                               -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // 1. LAS 15 EXPRESIONES PRECARGADAS (SIN FRASES REFORMULADAS)
+      // =====================================================================
+      const PRESETS = [
+        {
+          id: 'es',
+          label: 'Es',
+          synonyms: [
+            'reviste el carácter de',
+            'reviste naturaleza de',
+            'constituye',
+            'configura',
+            'ostenta la condición de',
+            'tiene la calidad de',
+            'supone',
+            'importa',
+            'representa'
+          ]
+        },
+        {
+          id: 'se-define',
+          label: 'Se define',
+          synonyms: [
+            'se conceptualiza como',
+            'se caracteriza por',
+            'se entiende por',
+            'se delimita como',
+            'se tipifica como',
+            'queda configurado como'
+          ]
+        },
+        {
+          id: 'se-entiende',
+          label: 'Se entiende',
+          synonyms: [
+            'se comprende por',
+            'se concibe como',
+            'se reputa',
+            'se considera como',
+            'se califica como',
+            'ha de entenderse por',
+            'se interpreta en el sentido de que',
+            'se circunscribe a',
+            'alude a',
+            'designa',
+            'equivale a',
+            'se presume',
+            'se tiene por',
+            'se asimila a'
+          ]
+        },
+        {
+          id: 'consiste',
+          label: 'Consiste en',
+          synonyms: [
+            'se integra por',
+            'comprende',
+            'abarca',
+            'se traduce en',
+            'se materializa en',
+            'implica',
+            'radica en'
+          ]
+        },
+        {
+          id: 'articulo',
+          label: 'Se contempla en el artículo',
+          synonyms: [
+            'se preceptúa en',
+            'se estatuye en',
+            'se ordena en',
+            'se impone en',
+            'se sanciona en',
+            'se reconoce en',
+            'se garantiza en',
+            'se cautela en',
+            'se ampara en',
+            'se asegura en',
+            'se proclama en',
+            'se regula en',
+            'se disciplina en',
+            'se desarrolla en',
+            'se sistematiza en',
+            'se prevé en',
+            'se recoge en',
+            'se plasma en',
+            'se contiene en',
+            'tiene asiento en'
+          ]
+        },
+        {
+          id: 'de-esta-manera',
+          label: 'De esta manera',
+          synonyms: [
+            'de este modo',
+            'de tal suerte',
+            'en este tenor',
+            'en los términos expuestos',
+            'bajo este esquema',
+            'bajo esta lógica',
+            'así pues',
+            'por esta vía'
+          ]
+        },
+        {
+          id: 'asi-las-cosas',
+          label: 'Así las cosas',
+          synonyms: [
+            'en este orden de ideas',
+            'sentado lo anterior',
+            'expuesto lo anterior',
+            'dicho lo cual',
+            'en tal virtud',
+            'en este contexto',
+            'atendido lo expuesto'
+          ]
+        },
+        {
+          id: 'por-tanto',
+          label: 'Por tanto',
+          synonyms: [
+            'en consecuencia',
+            'por consiguiente',
+            'ergo',
+            'de ahí que',
+            'por ende',
+            'en mérito de lo expuesto',
+            'colígese de lo anterior que',
+            'se sigue de ello que'
+          ]
+        },
+        {
+          id: 'esto-es',
+          label: 'Esto es / Es decir',
+          synonyms: [
+            'vale decir',
+            'a saber',
+            'en otros términos',
+            'lo que equivale a decir que',
+            'en estricto rigor',
+            'concretamente',
+            'dicho de otro modo',
+            'más precisamente',
+            'singularmente'
+          ]
+        },
+        {
+          id: 'tal-es',
+          label: 'Tal es',
+          synonyms: [
+            'así ocurre con',
+            'así acontece con',
+            'sirva de ejemplo',
+            'a modo ilustrativo',
+            'verbigracia',
+            'como sucede en el supuesto de',
+            'en esta hipótesis se encuentra',
+            'paradigmático es el caso de'
+          ]
+        },
+        {
+          id: 'asimismo',
+          label: 'Asimismo',
+          synonyms: [
+            'de igual modo',
+            'en la misma línea',
+            'en idéntico sentido',
+            'a mayor abundamiento',
+            'conjuntamente con lo anterior',
+            'aunado a ello',
+            'del mismo tenor',
+            'cabe agregar que',
+            'cumple añadir que'
+          ]
+        },
+        {
+          id: 'ahora-bien',
+          label: 'Ahora bien',
+          synonyms: [
+            'con todo',
+            'no obstante ello',
+            'sin perjuicio de lo anterior',
+            'empero',
+            'cuestión distinta es',
+            'en este punto, conviene precisar que',
+            'mas'
+          ]
+        },
+        {
+          id: 'por-otro-lado',
+          label: 'Por otro lado / En cambio',
+          synonyms: [
+            'por el contrario',
+            'a contrario sensu',
+            'en contraposición a ello',
+            'frente a ello',
+            'a su turno',
+            'por su parte',
+            'en sentido inverso',
+            'diversamente',
+            'mientras que',
+            'en tanto que'
+          ]
+        },
+        {
+          id: 'respecto-de',
+          label: 'Respecto de',
+          synonyms: [
+            'en cuanto a',
+            'en lo tocante a',
+            'en lo que atañe a',
+            'en lo atinente a',
+            'sobre el particular',
+            'acerca de',
+            'en relación con',
+            'en lo relativo a',
+            'en lo concerniente a',
+            'por lo que respecta a',
+            'a propósito de',
+            'frente a',
+            'ante',
+            'para con',
+            'en sede de'
+          ]
+        },
+        {
+          id: 'nuevo-punto',
+          label: 'Nuevo punto conexo',
+          synonyms: [
+            'en este mismo orden de ideas',
+            'dentro de este mismo marco',
+            'en lo que dice relación con',
+            'vinculado estrechamente con lo anterior',
+            'como correlato de lo anterior',
+            'descendiendo al análisis de',
+            'en lo atinente ya a',
+            'avanzando en el examen de esta figura',
+            'a propósito de este último punto',
+            'en estrecha conexión con ello',
+            'de manera conexa',
+            'cabe detenerse asimismo en'
+          ]
+        }
+      ];
+
+      const PRESET_IDS = new Set(PRESETS.map(p => p.id));
+
+      const CUSTOM_MODEL_OPTION = '__custom__';
+
+      // =====================================================================
+      // 2. CLAVES Y PERSISTENCIA EN LOCALSTORAGE (RETROCOMPATIBLE)
+      // =====================================================================
+      const STORAGE_KEY = 'prontuario_juridico_custom_v2';
+      const OVERRIDES_KEY = 'prontuario_juridico_overrides_v1';
+      const FAVORITES_KEY = 'prontuario_juridico_favorites_v1';
+      const ORDER_KEY = 'prontuario_juridico_order_v1';
+      const DELETED_PRESETS_KEY = 'prontuario_juridico_deleted_presets_v1';
+      const API_KEY_STORAGE = 'prontuario_juridico_api_key_v1';
+      const MODEL_STORAGE = 'prontuario_juridico_model_v1';
+      const MODELS_CACHE_STORAGE = 'prontuario_juridico_models_cache_v1';
+      const AGY_MODEL_STORAGE = 'prontuario_juridico_agy_model_v1';
+      const AGY_MODELS_CACHE_STORAGE = 'prontuario_juridico_agy_models_cache_v1';
+      const PENDING_SYNC_KEY = 'prontuario_juridico_pending_sync_v1';
+      const SEED_APPLIED_KEY = 'prontuario_juridico_seed_applied_v1';
+
+      let storageWarningShown = false;
+      let bridgeConnected = false;
+      let isHydratingFromDisk = false;
+      let pendingDiskSync = loadString(PENDING_SYNC_KEY, '') === '1';
+      let diskSyncTimer = null;
+
+      function handleStorageError(err) {
+        console.warn('[Diccionario] No se pudo guardar en localStorage:', err);
+        if (!storageWarningShown && typeof toastText !== 'undefined' && toastText) {
+          storageWarningShown = true;
+          showToast('No se pudo guardar localmente (almacenamiento restringido)');
+        }
+      }
+
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
+          return parsed !== null && parsed !== undefined ? parsed : fallback;
+        } catch (err) {
+          return fallback;
+        }
+      }
+
+      function saveJSON(key, value) {
+        let ok = false;
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+          ok = true;
+        } catch (err) {
+          handleStorageError(err);
+        }
+        if (
+          !isHydratingFromDisk &&
+          bridgeConnected &&
+          (key === STORAGE_KEY ||
+            key === OVERRIDES_KEY ||
+            key === FAVORITES_KEY ||
+            key === ORDER_KEY ||
+            key === DELETED_PRESETS_KEY)
+        ) {
+          scheduleDiskSync();
+        }
+        return ok;
+      }
+
+      function loadString(key, fallback) {
+        try {
+          const val = localStorage.getItem(key);
+          return typeof val === 'string' && val.trim() ? val.trim() : fallback;
+        } catch (err) {
+          return fallback;
+        }
+      }
+
+      function saveString(key, value) {
+        let ok = false;
+        try {
+          if (value && value.trim()) {
+            localStorage.setItem(key, value.trim());
+          } else {
+            localStorage.removeItem(key);
+          }
+          ok = true;
+        } catch (err) {
+          handleStorageError(err);
+        }
+        if (!isHydratingFromDisk && bridgeConnected && key === AGY_MODEL_STORAGE) {
+          scheduleDiskSync();
+        }
+        return ok;
+      }
+
+      function sanitizeApiKey(str) {
+        return String(str || '').replace(/\s+/g, '');
+      }
+
+      function normalizeModelId(str) {
+        return String(str || '')
+          .trim()
+          .replace(/^(?:models\/)+/i, '')
+          .replace(/\s+/g, '');
+      }
+
+      function normalizePresetId(id) {
+        if (typeof id !== 'string') return '';
+        if (PRESET_IDS.has(id)) return id;
+        if (id.startsWith('preset-')) {
+          const stripped = id.slice('preset-'.length);
+          if (PRESET_IDS.has(stripped)) return stripped;
+        }
+        const aliases = {
+          'consiste-en': 'consiste',
+          'se-contempla': 'articulo',
+          'introducir-punto': 'nuevo-punto',
+          'punto-conexo': 'nuevo-punto'
+        };
+        return aliases[id] || id;
+      }
+
+      // Cargar datos guardados de expresiones personalizadas
+      let rawCustom = loadJSON(STORAGE_KEY, []);
+      let customItems = [];
+      if (Array.isArray(rawCustom)) {
+        customItems = rawCustom
+          .filter(c => c && typeof c === 'object' && typeof c.label === 'string' && c.label.trim())
+          .map((c, idx) => ({
+            id: typeof c.id === 'string' && c.id.trim() ? c.id.trim() : `custom-legacy-${idx}`,
+            label: c.label.trim(),
+            synonyms: Array.isArray(c.synonyms)
+              ? c.synonyms.filter(s => typeof s === 'string' && s.trim())
+              : []
+          }));
+      }
+
+      // Cargar overrides sobre presets (ediciones de título y sinónimos añadidos)
+      let rawOverrides = loadJSON(OVERRIDES_KEY, {});
+      let presetOverrides = {};
+      if (rawOverrides && typeof rawOverrides === 'object' && !Array.isArray(rawOverrides)) {
+        for (const [k, v] of Object.entries(rawOverrides)) {
+          if (!v || typeof v !== 'object') continue;
+          const nk = normalizePresetId(k);
+          if (!nk) continue;
+          const prev = presetOverrides[nk] || {};
+          const mergedExtras = [
+            ...(Array.isArray(prev.extraSynonyms) ? prev.extraSynonyms : []),
+            ...(Array.isArray(v.extraSynonyms) ? v.extraSynonyms : []),
+            ...(Array.isArray(v.addedSynonyms) ? v.addedSynonyms : []),
+            ...(Array.isArray(v.synonyms) ? v.synonyms : [])
+          ].filter(s => typeof s === 'string' && s.trim());
+
+          const hasCustomList = Array.isArray(v.synonymsList);
+          presetOverrides[nk] = {
+            label: typeof v.label === 'string' && v.label.trim() ? v.label.trim() : prev.label,
+            extraSynonyms: deduplicateStrings(mergedExtras),
+            ...(hasCustomList ? { synonymsList: deduplicateStrings(v.synonymsList) } : {})
+          };
+        }
+      }
+
+      // Cargar orden personalizado de expresiones y presets eliminados
+      let rawOrder = loadJSON(ORDER_KEY, []);
+      let expressionOrder = Array.isArray(rawOrder)
+        ? Array.from(new Set(rawOrder.map(normalizePresetId).filter(Boolean)))
+        : [];
+
+      let rawDeletedPresets = loadJSON(DELETED_PRESETS_KEY, []);
+      let deletedPresetIds = new Set(
+        Array.isArray(rawDeletedPresets)
+          ? rawDeletedPresets.map(normalizePresetId).filter(id => PRESET_IDS.has(id))
+          : []
+      );
+
+      // Cargar favoritos
+      let rawFavorites = loadJSON(FAVORITES_KEY, []);
+      let favorites = [];
+      if (Array.isArray(rawFavorites)) {
+        favorites = rawFavorites
+          .filter(f => f && typeof f === 'object' && typeof f.term === 'string' && f.term.trim())
+          .map(f => ({
+            expressionId: normalizePresetId(
+              typeof f.expressionId === 'string' ? f.expressionId : String(f.id || '')
+            ),
+            expressionLabel: typeof f.expressionLabel === 'string' ? f.expressionLabel.trim() : '',
+            term: f.term.trim(),
+            savedAt: typeof f.savedAt === 'number' ? f.savedAt : Date.now()
+          }))
+          .filter(f => f.expressionId);
+      }
+
+      // Configuración de API de Gemini directa y de puente Antigravity (sin modelo por defecto forzado)
+      let savedApiKey = sanitizeApiKey(loadString(API_KEY_STORAGE, ''));
+      let savedModel = normalizeModelId(loadString(MODEL_STORAGE, ''));
+      let rawCachedModels = loadJSON(MODELS_CACHE_STORAGE, []);
+      let availableModels = Array.isArray(rawCachedModels)
+        ? Array.from(new Set(rawCachedModels.map(normalizeModelId).filter(Boolean)))
+        : [];
+
+      let agySelectedModel = loadString(AGY_MODEL_STORAGE, '');
+      let rawAgyCachedModels = loadJSON(AGY_MODELS_CACHE_STORAGE, []);
+      let agyAvailableModels = Array.isArray(rawAgyCachedModels)
+        ? rawAgyCachedModels.filter(m => m && typeof m.id === 'string' && m.id.trim())
+        : [];
+
+      // =====================================================================
+      // 3. ESTADO DE LA INTERFAZ Y REFERENCIAS DOM
+      // =====================================================================
+      let allItems = buildAllItems();
+      let selectedId = allItems.length > 0 ? allItems[0].id : null;
+      let searchQuery = '';
+      let isEditingLabel = false;
+      let editingSynonymIndex = null;
+      let confirmDeleteCustom = false;
+      let confirmClearFavorites = false;
+      let forceShowFavorites = false;
+      let draggedExprId = null;
+      let draggedSynIndex = null;
+      const generatingMoreIds = new Set();
+      const moreErrorById = new Map();
+      const moreAbortById = new Map();
+      let isAddSubmitting = false;
+      let addAbortController = null;
+      let modalMode = 'expr'; // 'expr' | 'idea' | 'manual'
+      let isLoadingModels = false;
+      let modelsAbortController = null;
+      let autoLoadModelsTimer = null;
+      let lastFetchedModelsKey = '';
+      let toastTimer = null;
+
+      // Referencias DOM principales
+      const searchInput = document.getElementById('searchInput');
+      const clearSearchBtn = document.getElementById('clearSearchBtn');
+      const buttonsGrid = document.getElementById('buttonsGrid');
+      const restorePresetsBar = document.getElementById('restorePresetsBar');
+      const restorePresetsBtn = document.getElementById('restorePresetsBtn');
+      const detailPanel = document.getElementById('detailPanel');
+      const favoritesSection = document.getElementById('favoritesSection');
+      const headerFavBtn = document.getElementById('headerFavBtn');
+      const headerFavCount = document.getElementById('headerFavCount');
+      const openSettingsBtn = document.getElementById('openSettingsBtn');
+      const apiStatusDot = document.getElementById('apiStatusDot');
+
+      // Referencias DOM Modal "+ Añadir"
+      const addModal = document.getElementById('addModal');
+      const tabExprBtn = document.getElementById('tabExprBtn');
+      const tabIdeaBtn = document.getElementById('tabIdeaBtn');
+      const tabManualBtn = document.getElementById('tabManualBtn');
+      const exprInputContainer = document.getElementById('exprInputContainer');
+      const ideaInputContainer = document.getElementById('ideaInputContainer');
+      const manualInputContainer = document.getElementById('manualInputContainer');
+      const exprInput = document.getElementById('exprInput');
+      const ideaInput = document.getElementById('ideaInput');
+      const manualLabelInput = document.getElementById('manualLabelInput');
+      const manualSynonymsInput = document.getElementById('manualSynonymsInput');
+      const addForm = document.getElementById('addForm');
+      const addModalErrorBox = document.getElementById('addModalErrorBox');
+      const closeAddModalBtn = document.getElementById('closeAddModalBtn');
+      const cancelAddModalBtn = document.getElementById('cancelAddModalBtn');
+      const submitAddModalBtn = document.getElementById('submitAddModalBtn');
+      const submitAddSpinner = document.getElementById('submitAddSpinner');
+      const submitAddBtnLabel = document.getElementById('submitAddBtnLabel');
+
+      // Referencias DOM Modal Configuración API / Antigravity
+      const settingsModal = document.getElementById('settingsModal');
+      const settingsModalTitle = document.getElementById('settingsModalTitle');
+      const settingsForm = document.getElementById('settingsForm');
+      const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+      const cancelSettingsBtn = document.getElementById('cancelSettingsBtn');
+      const apiKeyFieldGroup = document.getElementById('apiKeyFieldGroup');
+      const apiKeyInput = document.getElementById('apiKeyInput');
+      const toggleKeyVisBtn = document.getElementById('toggleKeyVisBtn');
+      const eyeOpenIcon = document.getElementById('eyeOpenIcon');
+      const eyeClosedIcon = document.getElementById('eyeClosedIcon');
+      const modelSelect = document.getElementById('modelSelect');
+      const customModelContainer = document.getElementById('customModelContainer');
+      const customModelInput = document.getElementById('customModelInput');
+      const loadAccountModelsBtn = document.getElementById('loadAccountModelsBtn');
+      const loadAccountModelsLabel = document.getElementById('loadAccountModelsLabel');
+      const loadModelsSpinner = document.getElementById('loadModelsSpinner');
+      const settingsFeedbackBox = document.getElementById('settingsFeedbackBox');
+      const deleteKeyBtn = document.getElementById('deleteKeyBtn');
+      const exportDataBtn = document.getElementById('exportDataBtn');
+      const importDataBtn = document.getElementById('importDataBtn');
+      const importDataInput = document.getElementById('importDataInput');
+
+      // Referencias DOM Modal PIN (solo servidor 24/7 con PIN)
+      const pinGateModal = document.getElementById('pinGateModal');
+      const pinGateForm = document.getElementById('pinGateForm');
+      const pinGateInput = document.getElementById('pinGateInput');
+      const pinGateError = document.getElementById('pinGateError');
+      const pinGateOfflineBtn = document.getElementById('pinGateOfflineBtn');
+      const pinGateSubmitBtn = document.getElementById('pinGateSubmitBtn');
+
+      // Referencias Toast
+      const toast = document.getElementById('toast');
+      const toastText = document.getElementById('toastText');
+
+      // =====================================================================
+      // 4. UTILIDADES DE TEXTO, PORTAPAPELES Y CATÁLOGO
+      // =====================================================================
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function normalizeKey(str) {
+        return String(str || '')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .trim()
+          .toLowerCase()
+          .replace(/[.,;:!?¡¿]+$/g, '')
+          .replace(/\s+/g, ' ');
+      }
+
+      function capitalizeFirst(str) {
+        const clean = String(str || '').trim();
+        if (!clean) return '';
+        return clean.charAt(0).toUpperCase() + clean.slice(1);
+      }
+
+      function deduplicateStrings(arr) {
+        const seen = new Set();
+        const result = [];
+        for (const entry of arr) {
+          if (typeof entry !== 'string') continue;
+          const clean = entry
+            .trim()
+            .replace(/^[-•*\d.)\s]+/, '')
+            .replace(/[.;,]+$/g, '')
+            .replace(/^["«']+|["»']+$/g, '')
+            .replace(/[.;,]+$/g, '')
+            .trim();
+          const key = normalizeKey(clean);
+          if (clean && !seen.has(key)) {
+            seen.add(key);
+            result.push(clean);
+          }
+        }
+        return result;
+      }
+
+      function buildAllItems() {
+        const presetEntries = PRESETS
+          .filter(preset => !deletedPresetIds.has(preset.id))
+          .map(preset => {
+            const ov = presetOverrides[preset.id] || {};
+            const hasCustomList = Array.isArray(ov.synonymsList);
+            const extras = Array.isArray(ov.extraSynonyms) ? ov.extraSynonyms : [];
+            const synonyms = hasCustomList
+              ? deduplicateStrings(ov.synonymsList)
+              : deduplicateStrings([...preset.synonyms, ...extras]);
+            return {
+              id: preset.id,
+              label: typeof ov.label === 'string' && ov.label.trim() ? ov.label.trim() : preset.label,
+              synonyms,
+              isCustom: false
+            };
+          });
+
+        const customEntries = customItems.map(c => ({
+          id: c.id,
+          label: c.label.trim(),
+          synonyms: deduplicateStrings(Array.isArray(c.synonyms) ? c.synonyms : []),
+          isCustom: true
+        }));
+
+        const combined = [...presetEntries, ...customEntries];
+        if (!Array.isArray(expressionOrder) || expressionOrder.length === 0) {
+          return combined;
+        }
+
+        const rank = new Map(expressionOrder.map((id, idx) => [id, idx]));
+        return combined.sort((a, b) => {
+          const ra = rank.has(a.id) ? rank.get(a.id) : Number.MAX_SAFE_INTEGER;
+          const rb = rank.has(b.id) ? rank.get(b.id) : Number.MAX_SAFE_INTEGER;
+          if (ra !== rb) return ra - rb;
+          return 0;
+        });
+      }
+
+      function getFilteredItems() {
+        const q = normalizeKey(searchQuery);
+        if (!q) return allItems;
+        return allItems.filter(item => {
+          if (normalizeKey(item.label).includes(q)) return true;
+          return item.synonyms.some(syn => normalizeKey(syn).includes(q));
+        });
+      }
+
+      function getItemById(id) {
+        return allItems.find(item => item.id === id) || null;
+      }
+
+      function showToast(message) {
+        toastText.textContent = message;
+        toast.classList.remove('opacity-0', 'translate-y-2');
+        toast.classList.add('opacity-100', 'translate-y-0');
+
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('opacity-100', 'translate-y-0');
+          toast.classList.add('opacity-0', 'translate-y-2');
+        }, 2100);
+      }
+
+      /**
+       * Copia al portapapeles usando document.execCommand('copy') para compatibilidad en iframes.
+       */
+      function copyToClipboard(text) {
+        const clean = String(text || '').trim();
+        if (!clean) return;
+
+        let copied = false;
+        const textarea = document.createElement('textarea');
+        textarea.value = clean;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.top = '-9999px';
+        textarea.style.left = '-9999px';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        textarea.setSelectionRange(0, textarea.value.length);
+
+        try {
+          copied = document.execCommand('copy');
+        } catch (err) {
+          copied = false;
+        }
+        document.body.removeChild(textarea);
+
+        if (!copied && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(clean).catch(() => {});
+        }
+      }
+
+      function updateApiStatusIndicator() {
+        apiStatusDot.classList.remove('bg-slate-300', 'bg-amber-400', 'bg-emerald-500');
+        if (bridgeConnected) {
+          if (agySelectedModel) {
+            apiStatusDot.classList.add('bg-emerald-500');
+            openSettingsBtn.title = `Antigravity conectado (${agySelectedModel})`;
+          } else {
+            apiStatusDot.classList.add('bg-amber-400');
+            openSettingsBtn.title = 'Antigravity conectado (selecciona un modelo)';
+          }
+          return;
+        }
+        if (savedApiKey && savedModel) {
+          apiStatusDot.classList.add('bg-emerald-500');
+          openSettingsBtn.title = `Configuración de API (${savedModel})`;
+        } else if (savedApiKey) {
+          apiStatusDot.classList.add('bg-amber-400');
+          openSettingsBtn.title = 'Configuración de API (falta seleccionar modelo)';
+        } else {
+          apiStatusDot.classList.add('bg-slate-300');
+          openSettingsBtn.title = 'Configuración de API';
+        }
+      }
+
+      function scheduleDiskSync() {
+        if (!bridgeConnected || isHydratingFromDisk) return;
+        if (diskSyncTimer) clearTimeout(diskSyncTimer);
+        diskSyncTimer = setTimeout(() => {
+          diskSyncTimer = null;
+          pushStateToDisk();
+        }, 250);
+      }
+
+      async function pushStateToDisk() {
+        if (!bridgeConnected) return false;
+        try {
+          const resp = await fetch('/api/state', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              customItems,
+              presetOverrides,
+              favorites,
+              expressionOrder,
+              deletedPresetIds: Array.from(deletedPresetIds),
+              selectedModel: agySelectedModel
+            })
+          });
+          if (!resp.ok) {
+            if (resp.status === 401) openPinGateModal();
+            pendingDiskSync = true;
+            saveString(PENDING_SYNC_KEY, '1');
+            return false;
+          }
+          pendingDiskSync = false;
+          saveString(PENDING_SYNC_KEY, '');
+          return true;
+        } catch (err) {
+          pendingDiskSync = true;
+          saveString(PENDING_SYNC_KEY, '1');
+          console.warn('[Diccionario] Pendiente de sincronización (sin conexión):', err);
+          return false;
+        }
+      }
+
+      function buildExportSnapshot() {
+        return {
+          version: 2,
+          exportedAt: new Date().toISOString(),
+          customItems,
+          presetOverrides,
+          favorites,
+          expressionOrder,
+          deletedPresetIds: Array.from(deletedPresetIds)
+        };
+      }
+
+      function applyImportedSnapshot(rawObj, { preserveSelectedModel = true } = {}) {
+        if (!rawObj || typeof rawObj !== 'object' || Array.isArray(rawObj)) {
+          throw new Error('Archivo JSON de respaldo inválido');
+        }
+        const hasKnownField =
+          'customItems' in rawObj ||
+          'presetOverrides' in rawObj ||
+          'favorites' in rawObj ||
+          'expressionOrder' in rawObj ||
+          'deletedPresetIds' in rawObj;
+        if (!hasKnownField) {
+          throw new Error('El archivo no contiene datos de Diccionario');
+        }
+
+        const prevModel = agySelectedModel;
+        hydrateFromDiskState(rawObj);
+        if (preserveSelectedModel && !rawObj.selectedModel) {
+          agySelectedModel = prevModel;
+        }
+        renderGrid();
+        renderDetail();
+        renderFavorites();
+        if (bridgeConnected) {
+          pushStateToDisk();
+        }
+      }
+
+      function applyEmbeddedSeedIfNeeded() {
+        const seed = typeof window !== 'undefined' ? window.__DICCIONARIO_SEED__ : null;
+        if (!seed || typeof seed !== 'object') return false;
+
+        const seedStamp = String(seed.updatedAt || seed.exportedAt || 'seed-v1');
+        const alreadyApplied = loadString(SEED_APPLIED_KEY, '');
+        if (alreadyApplied === seedStamp) return false;
+
+        const hasLocalData =
+          customItems.length > 0 ||
+          Object.keys(presetOverrides).length > 0 ||
+          favorites.length > 0 ||
+          expressionOrder.length > 0 ||
+          deletedPresetIds.size > 0;
+
+        if (!hasLocalData) {
+          hydrateFromDiskState(seed);
+          saveString(SEED_APPLIED_KEY, seedStamp);
+          return true;
+        }
+
+        // Si ya existen datos locales en el dispositivo, fusionar solo elementos nuevos del seed sin borrar cambios locales
+        let changed = false;
+        if (Array.isArray(seed.customItems)) {
+          const existingLabels = new Set(allItems.map(it => normalizeKey(it.label)));
+          for (const c of seed.customItems) {
+            if (!c || typeof c.label !== 'string' || !c.label.trim()) continue;
+            if (!existingLabels.has(normalizeKey(c.label))) {
+              customItems.push({
+                id: typeof c.id === 'string' && c.id.trim() ? c.id.trim() : `custom-seed-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+                label: c.label.trim(),
+                synonyms: Array.isArray(c.synonyms) ? deduplicateStrings(c.synonyms) : []
+              });
+              existingLabels.add(normalizeKey(c.label));
+              changed = true;
+            }
+          }
+          if (changed) saveJSON(STORAGE_KEY, customItems);
+        }
+
+        if (Array.isArray(seed.favorites)) {
+          let favAdded = false;
+          for (const f of seed.favorites) {
+            if (!f || typeof f.term !== 'string' || !f.term.trim()) continue;
+            const eid = normalizePresetId(String(f.expressionId || ''));
+            if (eid && !isFavorite(eid, f.term)) {
+              favorites.push({
+                expressionId: eid,
+                expressionLabel: typeof f.expressionLabel === 'string' ? f.expressionLabel.trim() : '',
+                term: f.term.trim(),
+                savedAt: typeof f.savedAt === 'number' ? f.savedAt : Date.now()
+              });
+              favAdded = true;
+              changed = true;
+            }
+          }
+          if (favAdded) saveJSON(FAVORITES_KEY, favorites);
+        }
+
+        if (changed) {
+          allItems = buildAllItems();
+        }
+        saveString(SEED_APPLIED_KEY, seedStamp);
+        return changed;
+      }
+
+      function openPinGateModal() {
+        if (!pinGateModal) return;
+        if (pinGateError) {
+          pinGateError.textContent = '';
+          pinGateError.classList.add('hidden');
+        }
+        if (pinGateInput) pinGateInput.value = '';
+        pinGateModal.classList.remove('hidden');
+        pinGateModal.classList.add('flex');
+        setTimeout(() => pinGateInput && pinGateInput.focus(), 30);
+      }
+
+      function closePinGateModal() {
+        if (!pinGateModal) return;
+        pinGateModal.classList.add('hidden');
+        pinGateModal.classList.remove('flex');
+      }
+
+      function hydrateFromDiskState(diskState) {
+        if (!diskState || typeof diskState !== 'object') return;
+        isHydratingFromDisk = true;
+        try {
+          if (Array.isArray(diskState.customItems)) {
+            customItems = diskState.customItems
+              .filter(c => c && typeof c === 'object' && typeof c.label === 'string' && c.label.trim())
+              .map((c, idx) => ({
+                id: typeof c.id === 'string' && c.id.trim() ? c.id.trim() : `custom-disk-${idx}`,
+                label: c.label.trim(),
+                synonyms: Array.isArray(c.synonyms)
+                  ? deduplicateStrings(c.synonyms)
+                  : []
+              }));
+            saveJSON(STORAGE_KEY, customItems);
+          }
+
+          if (diskState.presetOverrides && typeof diskState.presetOverrides === 'object' && !Array.isArray(diskState.presetOverrides)) {
+            const nextOverrides = {};
+            for (const [k, v] of Object.entries(diskState.presetOverrides)) {
+              if (!v || typeof v !== 'object') continue;
+              const nk = normalizePresetId(k);
+              if (!nk) continue;
+              const extras = Array.isArray(v.extraSynonyms) ? deduplicateStrings(v.extraSynonyms) : [];
+              const hasCustomList = Array.isArray(v.synonymsList);
+              nextOverrides[nk] = {
+                label: typeof v.label === 'string' && v.label.trim() ? v.label.trim() : undefined,
+                extraSynonyms: extras,
+                ...(hasCustomList ? { synonymsList: deduplicateStrings(v.synonymsList) } : {})
+              };
+            }
+            presetOverrides = nextOverrides;
+            saveJSON(OVERRIDES_KEY, presetOverrides);
+          }
+
+          if (Array.isArray(diskState.expressionOrder)) {
+            expressionOrder = Array.from(
+              new Set(diskState.expressionOrder.map(normalizePresetId).filter(Boolean))
+            );
+            saveJSON(ORDER_KEY, expressionOrder);
+          }
+
+          if (Array.isArray(diskState.deletedPresetIds)) {
+            deletedPresetIds = new Set(
+              diskState.deletedPresetIds.map(normalizePresetId).filter(id => PRESET_IDS.has(id))
+            );
+            saveJSON(DELETED_PRESETS_KEY, Array.from(deletedPresetIds));
+          }
+
+          if (Array.isArray(diskState.favorites)) {
+            favorites = diskState.favorites
+              .filter(f => f && typeof f === 'object' && typeof f.term === 'string' && f.term.trim())
+              .map(f => ({
+                expressionId: normalizePresetId(
+                  typeof f.expressionId === 'string' ? f.expressionId : String(f.id || '')
+                ),
+                expressionLabel: typeof f.expressionLabel === 'string' ? f.expressionLabel.trim() : '',
+                term: f.term.trim(),
+                savedAt: typeof f.savedAt === 'number' ? f.savedAt : Date.now()
+              }))
+              .filter(f => f.expressionId);
+            saveJSON(FAVORITES_KEY, favorites);
+          }
+
+          if (typeof diskState.selectedModel === 'string' && diskState.selectedModel.trim()) {
+            agySelectedModel = diskState.selectedModel.trim();
+            saveString(AGY_MODEL_STORAGE, agySelectedModel);
+          }
+
+          allItems = buildAllItems();
+          if (!getItemById(selectedId)) {
+            selectedId = allItems.length > 0 ? allItems[0].id : null;
+          }
+        } finally {
+          isHydratingFromDisk = false;
+        }
+      }
+
+      async function warmupAntigravityWorker(model) {
+        if (!bridgeConnected || !model) return;
+        try {
+          await fetch('/api/warmup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model })
+          });
+        } catch (_) {
+          // Calentamiento oportunista; no bloquea nada si falla
+        }
+      }
+
+      async function fetchBridgeModels(refresh = false, signal = null) {
+        const url = refresh ? '/api/models?refresh=1' : '/api/models';
+        const response = await fetchWithTimeout(url, { method: 'GET' }, MODELS_TIMEOUT_MS, signal);
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(data?.error || `Error al cargar modelos (${response.status})`);
+        }
+        return Array.isArray(data?.models) ? data.models : [];
+      }
+
+      async function callAntigravityBridge(requestBody, signal) {
+        const model = String(agySelectedModel || '').trim();
+        if (!model) {
+          const err = new Error('Selecciona un modelo en Configuración');
+          err.code = 'NO_MODEL';
+          throw err;
+        }
+
+        const response = await fetchWithTimeout(
+          '/api/generate',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...requestBody, model })
+          },
+          40000,
+          signal
+        );
+
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          if (response.status === 401) openPinGateModal();
+          throw new Error(data?.error || `Error del puente local (${response.status})`);
+        }
+        return data;
+      }
+
+      async function initAntigravityBridge() {
+        if (typeof location === 'undefined' || (location.protocol !== 'http:' && location.protocol !== 'https:')) {
+          return;
+        }
+        try {
+          const res = await fetchWithTimeout('/api/health', { method: 'GET' }, 1500, null);
+          if (!res.ok) return;
+          const health = await res.json().catch(() => null);
+          if (!health || health.ok !== true || health.mode !== 'antigravity') return;
+
+          if (health.authRequired && !health.authenticated) {
+            openPinGateModal();
+            return;
+          }
+
+          bridgeConnected = true;
+
+          // Si hubo cambios hechos offline pendientes, subirlos primero; si no, hidratar desde el servidor
+          if (pendingDiskSync) {
+            await pushStateToDisk();
+          } else {
+            try {
+              const stateRes = await fetchWithTimeout('/api/state', { method: 'GET' }, 2500, null);
+              if (stateRes.ok) {
+                const payload = await stateRes.json().catch(() => null);
+                if (payload && payload.exists && payload.state) {
+                  hydrateFromDiskState(payload.state);
+                  renderGrid();
+                  renderDetail();
+                  renderFavorites();
+                } else {
+                  // Primera ejecución: migrar datos existentes de localStorage al archivo en disco
+                  pushStateToDisk();
+                }
+              }
+            } catch (_) {}
+          }
+
+          updateApiStatusIndicator();
+
+          // Precargar lista de modelos de Antigravity en segundo plano si aún no hay caché
+          if (agyAvailableModels.length === 0) {
+            fetchBridgeModels(false)
+              .then(list => {
+                if (list.length > 0) {
+                  agyAvailableModels = list;
+                  saveJSON(AGY_MODELS_CACHE_STORAGE, agyAvailableModels);
+                }
+              })
+              .catch(() => {});
+          }
+
+          // Calentar el worker persistente si ya hay un modelo elegido
+          if (agySelectedModel) {
+            warmupAntigravityWorker(agySelectedModel);
+          }
+        } catch (_) {
+          // Sin puente local / offline: mantiene datos locales intactos
+        }
+      }
+
+      // =====================================================================
+      // 5. OPERACIONES DE DATOS (FAVORITOS, EDICIÓN, EXPANSIÓN, ELIMINACIÓN)
+      // =====================================================================
+      function isFavorite(expressionId, term) {
+        const key = normalizeKey(term);
+        return favorites.some(
+          fav => fav.expressionId === expressionId && normalizeKey(fav.term) === key
+        );
+      }
+
+      function addFavorite(item, term) {
+        if (isFavorite(item.id, term)) return false;
+        favorites.unshift({
+          expressionId: item.id,
+          expressionLabel: item.label,
+          term: term.trim(),
+          savedAt: Date.now()
+        });
+        saveJSON(FAVORITES_KEY, favorites);
+        return true;
+      }
+
+      function removeFavorite(expressionId, term) {
+        const key = normalizeKey(term);
+        favorites = favorites.filter(
+          fav => !(fav.expressionId === expressionId && normalizeKey(fav.term) === key)
+        );
+        saveJSON(FAVORITES_KEY, favorites);
+      }
+
+      function updateExpressionLabel(id, newLabel) {
+        const clean = newLabel.trim();
+        if (!clean) return;
+
+        const customIndex = customItems.findIndex(c => c.id === id);
+        if (customIndex !== -1) {
+          customItems[customIndex].label = clean;
+          saveJSON(STORAGE_KEY, customItems);
+        } else {
+          const prev = presetOverrides[id] || {};
+          presetOverrides[id] = { ...prev, label: clean };
+          saveJSON(OVERRIDES_KEY, presetOverrides);
+        }
+
+        // Sincronizar el título en los favoritos asociados
+        let favChanged = false;
+        favorites = favorites.map(fav => {
+          if (fav.expressionId === id) {
+            favChanged = true;
+            return { ...fav, expressionLabel: clean };
+          }
+          return fav;
+        });
+        if (favChanged) saveJSON(FAVORITES_KEY, favorites);
+
+        allItems = buildAllItems();
+      }
+
+      function setItemSynonyms(id, nextSynonyms) {
+        const cleaned = deduplicateStrings(nextSynonyms);
+        const customIndex = customItems.findIndex(c => c.id === id);
+        if (customIndex !== -1) {
+          customItems[customIndex].synonyms = cleaned;
+          saveJSON(STORAGE_KEY, customItems);
+        } else {
+          const prev = presetOverrides[id] || {};
+          presetOverrides[id] = {
+            ...prev,
+            synonymsList: cleaned
+          };
+          saveJSON(OVERRIDES_KEY, presetOverrides);
+        }
+        allItems = buildAllItems();
+        return cleaned;
+      }
+
+      function appendSynonyms(id, incomingSynonyms) {
+        const current = getItemById(id);
+        if (!current) return 0;
+
+        const existingKeys = new Set(current.synonyms.map(normalizeKey));
+        const uniqueNew = deduplicateStrings(incomingSynonyms).filter(
+          syn => !existingKeys.has(normalizeKey(syn))
+        );
+        if (uniqueNew.length === 0) return 0;
+
+        setItemSynonyms(id, [...current.synonyms, ...uniqueNew]);
+        return uniqueNew.length;
+      }
+
+      function updateSynonymAt(id, index, newText) {
+        const current = getItemById(id);
+        if (!current || index < 0 || index >= current.synonyms.length) return { ok: false, reason: 'invalid' };
+        const cleanedArr = deduplicateStrings([newText]);
+        const nextTerm = cleanedArr[0] || '';
+        if (!nextTerm) return { ok: false, reason: 'empty' };
+
+        const oldTerm = current.synonyms[index];
+        const nextKey = normalizeKey(nextTerm);
+        const duplicateIdx = current.synonyms.findIndex(
+          (syn, i) => i !== index && normalizeKey(syn) === nextKey
+        );
+        if (duplicateIdx !== -1) return { ok: false, reason: 'duplicate' };
+
+        const updated = [...current.synonyms];
+        updated[index] = nextTerm;
+        setItemSynonyms(id, updated);
+
+        // Sincronizar término en Favoritos si el sinónimo renombrado era favorito
+        const oldKey = normalizeKey(oldTerm);
+        let favChanged = false;
+        favorites = favorites.map(fav => {
+          if (fav.expressionId === id && normalizeKey(fav.term) === oldKey) {
+            favChanged = true;
+            return { ...fav, term: nextTerm };
+          }
+          return fav;
+        });
+        if (favChanged) saveJSON(FAVORITES_KEY, favorites);
+
+        return { ok: true, term: nextTerm };
+      }
+
+      function deleteSynonymAt(id, index) {
+        const current = getItemById(id);
+        if (!current || index < 0 || index >= current.synonyms.length) return false;
+        const removedTerm = current.synonyms[index];
+        const updated = current.synonyms.filter((_, i) => i !== index);
+        setItemSynonyms(id, updated);
+
+        // Limpiar de Favoritos si la palabra borrada estaba marcada en esta expresión
+        const removedKey = normalizeKey(removedTerm);
+        const beforeLen = favorites.length;
+        favorites = favorites.filter(
+          fav => !(fav.expressionId === id && normalizeKey(fav.term) === removedKey)
+        );
+        if (favorites.length !== beforeLen) {
+          if (favorites.length === 0) forceShowFavorites = false;
+          saveJSON(FAVORITES_KEY, favorites);
+        }
+        return true;
+      }
+
+      function moveSynonym(id, fromIndex, toIndex) {
+        const current = getItemById(id);
+        if (!current) return false;
+        const len = current.synonyms.length;
+        if (
+          fromIndex < 0 ||
+          fromIndex >= len ||
+          toIndex < 0 ||
+          toIndex >= len ||
+          fromIndex === toIndex
+        ) {
+          return false;
+        }
+        const updated = [...current.synonyms];
+        const [moved] = updated.splice(fromIndex, 1);
+        updated.splice(toIndex, 0, moved);
+        setItemSynonyms(id, updated);
+        return true;
+      }
+
+      function moveExpression(fromId, toId) {
+        if (!fromId || !toId || fromId === toId) return false;
+        const ids = allItems.map(it => it.id);
+        const fromIdx = ids.indexOf(fromId);
+        const toIdx = ids.indexOf(toId);
+        if (fromIdx === -1 || toIdx === -1) return false;
+        const [moved] = ids.splice(fromIdx, 1);
+        ids.splice(toIdx, 0, moved);
+        expressionOrder = ids;
+        saveJSON(ORDER_KEY, expressionOrder);
+        allItems = buildAllItems();
+        return true;
+      }
+
+      function moveExpressionByDelta(id, delta) {
+        const ids = allItems.map(it => it.id);
+        const idx = ids.indexOf(id);
+        const nextIdx = idx + delta;
+        if (idx === -1 || nextIdx < 0 || nextIdx >= ids.length) return false;
+        const [moved] = ids.splice(idx, 1);
+        ids.splice(nextIdx, 0, moved);
+        expressionOrder = ids;
+        saveJSON(ORDER_KEY, expressionOrder);
+        allItems = buildAllItems();
+        return true;
+      }
+
+      function deleteExpression(id) {
+        const activeCtrl = moreAbortById.get(id);
+        if (activeCtrl) {
+          activeCtrl.abort();
+          moreAbortById.delete(id);
+        }
+        generatingMoreIds.delete(id);
+        moreErrorById.delete(id);
+
+        if (PRESET_IDS.has(id)) {
+          deletedPresetIds.add(id);
+          saveJSON(DELETED_PRESETS_KEY, Array.from(deletedPresetIds));
+        } else {
+          customItems = customItems.filter(c => c.id !== id);
+          saveJSON(STORAGE_KEY, customItems);
+        }
+
+        if (expressionOrder.length > 0) {
+          expressionOrder = expressionOrder.filter(itemId => itemId !== id);
+          saveJSON(ORDER_KEY, expressionOrder);
+        }
+
+        allItems = buildAllItems();
+        if (selectedId === id) {
+          selectedId = allItems.length > 0 ? allItems[0].id : null;
+        }
+        isEditingLabel = false;
+        editingSynonymIndex = null;
+      }
+
+      function restoreDeletedPresets() {
+        if (deletedPresetIds.size === 0) return 0;
+        const count = deletedPresetIds.size;
+        deletedPresetIds.clear();
+        saveJSON(DELETED_PRESETS_KEY, []);
+        allItems = buildAllItems();
+        if (!selectedId && allItems.length > 0) {
+          selectedId = allItems[0].id;
+        }
+        return count;
+      }
+
+      function moveFavoriteInGroup(expressionId, fromTerm, toTerm) {
+        const fromKey = normalizeKey(fromTerm);
+        const toKey = normalizeKey(toTerm);
+        if (!fromKey || !toKey || fromKey === toKey) return false;
+        const fromIdx = favorites.findIndex(
+          f => f.expressionId === expressionId && normalizeKey(f.term) === fromKey
+        );
+        const toIdx = favorites.findIndex(
+          f => f.expressionId === expressionId && normalizeKey(f.term) === toKey
+        );
+        if (fromIdx === -1 || toIdx === -1) return false;
+        const next = [...favorites];
+        const [moved] = next.splice(fromIdx, 1);
+        next.splice(toIdx, 0, moved);
+        favorites = next;
+        saveJSON(FAVORITES_KEY, favorites);
+        return true;
+      }
+
+      function registerExpression(label, synonyms) {
+        const cleanLabel = capitalizeFirst(label);
+        const existing = allItems.find(it => normalizeKey(it.label) === normalizeKey(cleanLabel));
+
+        if (existing) {
+          appendSynonyms(existing.id, synonyms);
+          selectedId = existing.id;
+        } else {
+          const newItem = {
+            id: 'custom-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            label: cleanLabel,
+            synonyms: deduplicateStrings(synonyms)
+          };
+          customItems.push(newItem);
+          saveJSON(STORAGE_KEY, customItems);
+          if (expressionOrder.length > 0) {
+            expressionOrder = [...expressionOrder, newItem.id];
+            saveJSON(ORDER_KEY, expressionOrder);
+          }
+          allItems = buildAllItems();
+          selectedId = newItem.id;
+        }
+
+        isEditingLabel = false;
+        editingSynonymIndex = null;
+        confirmDeleteCustom = false;
+        if (selectedId) moreErrorById.delete(selectedId);
+      }
+
+      // =====================================================================
+      // 6. CLIENTE RESILIENTE DE LA API DE GEMINI
+      // =====================================================================
+      const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
+      const REQUEST_TIMEOUT_MS = 20000;
+      const TOTAL_CALL_TIMEOUT_MS = 45000;
+      const MODELS_TIMEOUT_MS = 15000;
+      const MAX_TRANSIENT_RETRIES = 2;
+      const MAX_CAPABILITY_FALLBACKS = 5;
+
+      const SYNONYMS_RESPONSE_SCHEMA = {
+        type: 'OBJECT',
+        properties: {
+          synonyms: {
+            type: 'ARRAY',
+            items: { type: 'STRING' }
+          }
+        },
+        required: ['synonyms']
+      };
+
+      const IDEA_RESPONSE_SCHEMA = {
+        type: 'OBJECT',
+        properties: {
+          expression: { type: 'STRING' },
+          synonyms: {
+            type: 'ARRAY',
+            items: { type: 'STRING' }
+          }
+        },
+        required: ['expression', 'synonyms']
+      };
+
+      const LEGAL_SAFETY_SETTINGS = [
+        { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_ONLY_HIGH' },
+        { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_ONLY_HIGH' },
+        { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_ONLY_HIGH' },
+        { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_ONLY_HIGH' }
+      ];
+
+      const EXCLUDED_MODEL_PATTERN =
+        /(?:^|[-_.])(tts|image|imagen|audio|veo|embedding|aqa|robotics|computer-use|deep-research|lyria|learnlm|nano-banana|bisheng|vision|live|native-audio|transcribe|translate|medlm|shieldgemma)(?:$|[-_.])/i;
+
+      // Caché en memoria de capacidades confirmadas por modelo (evita repetir HTTP 400 en llamadas sucesivas)
+      const modelCapabilitiesCache = new Map();
+
+      /**
+       * Determina la configuración de thinking de mínima latencia compatible con cada familia de modelo.
+       */
+      function buildThinkingConfig(modelId) {
+        const m = normalizeModelId(modelId).toLowerCase();
+        if (!m.startsWith('gemini-')) return null;
+        if (m.includes('2.5-pro')) return { thinkingBudget: 128 };
+        if (m.includes('2.5-flash')) return { thinkingBudget: 0 };
+        if (/^gemini-[3-9](?:\.\d+)?-/.test(m)) {
+          return { thinkingLevel: m.includes('pro') ? 'low' : 'minimal' };
+        }
+        return null;
+      }
+
+      function getModelCapabilities(modelId) {
+        const key = normalizeModelId(modelId);
+        if (modelCapabilitiesCache.has(key)) {
+          return modelCapabilitiesCache.get(key);
+        }
+        const lower = key.toLowerCase();
+        const isGemma = lower.startsWith('gemma');
+        const thinkingCfg = buildThinkingConfig(key);
+        const caps = {
+          thinking: Boolean(thinkingCfg),
+          thinkingConfig: thinkingCfg,
+          schema: !isGemma,
+          jsonMime: !isGemma,
+          systemInstruction: !isGemma,
+          safetySettings: !isGemma
+        };
+        modelCapabilitiesCache.set(key, caps);
+        return caps;
+      }
+
+      function buildGeminiPayload(systemPrompt, userPrompt, schema, caps) {
+        const generationConfig = {
+          temperature: 0.4,
+          maxOutputTokens: 1024
+        };
+
+        if (caps.jsonMime) {
+          generationConfig.responseMimeType = 'application/json';
+          if (caps.schema && schema) {
+            generationConfig.responseSchema = schema;
+          }
+        }
+
+        if (caps.thinking && caps.thinkingConfig) {
+          generationConfig.thinkingConfig = caps.thinkingConfig;
+        }
+
+        const effectiveUserPrompt = caps.jsonMime
+          ? userPrompt
+          : `${userPrompt}\n\nDevuelve exclusivamente un objeto JSON válido, sin texto adicional ni bloques markdown.`;
+
+        const payload = {
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  text: caps.systemInstruction
+                    ? effectiveUserPrompt
+                    : `${systemPrompt}\n\n${effectiveUserPrompt}`
+                }
+              ]
+            }
+          ],
+          generationConfig
+        };
+
+        if (caps.systemInstruction) {
+          payload.systemInstruction = {
+            parts: [{ text: systemPrompt }]
+          };
+        }
+
+        if (caps.safetySettings) {
+          payload.safetySettings = LEGAL_SAFETY_SETTINGS;
+        }
+
+        return payload;
+      }
+
+      function extractBalancedJsonBlocks(text) {
+        const blocks = [];
+        for (let start = 0; start < text.length; start++) {
+          const openCh = text[start];
+          if (openCh !== '{' && openCh !== '[') continue;
+          const closeCh = openCh === '{' ? '}' : ']';
+
+          let depth = 0;
+          let inString = false;
+          let escaped = false;
+          for (let i = start; i < text.length; i++) {
+            const ch = text[i];
+            if (inString) {
+              if (escaped) {
+                escaped = false;
+              } else if (ch === '\\') {
+                escaped = true;
+              } else if (ch === '"') {
+                inString = false;
+              }
+            } else {
+              if (ch === '"') {
+                inString = true;
+              } else if (ch === openCh) {
+                depth++;
+              } else if (ch === closeCh) {
+                depth--;
+                if (depth === 0) {
+                  blocks.push(text.slice(start, i + 1));
+                  break;
+                }
+              }
+            }
+          }
+        }
+        return blocks;
+      }
+
+      /**
+       * Parsea JSON de forma defensiva limpiando bloques markdown y probando todos los objetos/arrays balanceados.
+       */
+      function parseDefensiveJSON(rawText) {
+        const fence = String.fromCharCode(96).repeat(3);
+        const text = String(rawText || '').trim();
+        if (!text) {
+          throw new Error('Respuesta vacía del modelo');
+        }
+
+        const candidates = [];
+
+        // 1. Si hay bloques con fences markdown, probar primero su contenido
+        if (text.includes(fence)) {
+          const fenceRegex = new RegExp(fence + '(?:json)?\\s*([\\s\\S]*?)\\s*' + fence, 'gi');
+          let match;
+          while ((match = fenceRegex.exec(text)) !== null) {
+            if (match[1] && match[1].trim()) candidates.push(match[1].trim());
+          }
+          const stripped = text
+            .replace(new RegExp(fence + '(?:json)?\\s*', 'gi'), '')
+            .replace(new RegExp('\\s*' + fence, 'g'), '')
+            .trim();
+          if (stripped) candidates.push(stripped);
+        } else {
+          candidates.push(text);
+        }
+
+        // 2. Probar parseo directo sobre los candidatos completos
+        for (const cand of candidates) {
+          try {
+            return JSON.parse(cand);
+          } catch (_) {
+            // continuar con extracción por bloques balanceados
+          }
+        }
+
+        // 3. Extraer todos los objetos/arrays balanceados y priorizar el que tenga claves esperadas
+        let fallbackParsed = null;
+        for (const cand of candidates) {
+          const blocks = extractBalancedJsonBlocks(cand);
+          for (const block of blocks) {
+            try {
+              const parsed = JSON.parse(block);
+              if (
+                parsed &&
+                typeof parsed === 'object' &&
+                (Array.isArray(parsed) ||
+                  'synonyms' in parsed ||
+                  'sinonimos' in parsed ||
+                  'sinónimos' in parsed ||
+                  'equivalencias' in parsed ||
+                  'expression' in parsed)
+              ) {
+                return parsed;
+              }
+              if (fallbackParsed === null) fallbackParsed = parsed;
+            } catch (_) {
+              // probar siguiente bloque
+            }
+          }
+        }
+
+        if (fallbackParsed !== null) return fallbackParsed;
+        throw new Error('Respuesta con formato inválido');
+      }
+
+      function extractSynonymsList(parsed) {
+        if (Array.isArray(parsed)) {
+          return deduplicateStrings(parsed);
+        }
+        if (!parsed || typeof parsed !== 'object') return [];
+
+        const preferredKeys = [
+          'synonyms',
+          'sinonimos',
+          'sinónimos',
+          'equivalencias',
+          'alternativas',
+          'options',
+          'items'
+        ];
+        for (const key of preferredKeys) {
+          if (Array.isArray(parsed[key])) {
+            return deduplicateStrings(parsed[key]);
+          }
+        }
+
+        const arrayValues = Object.values(parsed).filter(
+          v => Array.isArray(v) && v.some(el => typeof el === 'string')
+        );
+        if (arrayValues.length === 1) {
+          return deduplicateStrings(arrayValues[0]);
+        }
+
+        return [];
+      }
+
+      function parseGoogleErrorBody(errorBodyText) {
+        try {
+          const json = JSON.parse(String(errorBodyText || ''));
+          const errObj = json?.error || {};
+          return {
+            apiStatus: typeof errObj.status === 'string' ? errObj.status : '',
+            apiMessage: typeof errObj.message === 'string' ? errObj.message.trim() : ''
+          };
+        } catch (_) {
+          return {
+            apiStatus: '',
+            apiMessage: String(errorBodyText || '').trim().slice(0, 180)
+          };
+        }
+      }
+
+      function buildFriendlyApiError(status, errorBodyText) {
+        const { apiStatus, apiMessage } = parseGoogleErrorBody(errorBodyText);
+        const lower = `${apiStatus} ${apiMessage}`.toLowerCase();
+
+        if (status === 401) {
+          return 'API Key inválida o no autorizada (401)';
+        }
+        if (status === 403) {
+          if (lower.includes('referer') || lower.includes('referrer') || lower.includes('origin')) {
+            return 'API Key bloqueada por restricción de dominio/origen (403)';
+          }
+          if (lower.includes('api key') || lower.includes('api_key')) {
+            return 'API Key inválida (403)';
+          }
+          return 'Acceso denegado para este modelo o clave (403)';
+        }
+        if (status === 400) {
+          if (lower.includes('api key') || lower.includes('api_key')) {
+            return 'API Key inválida';
+          }
+          if (lower.includes('location') || lower.includes('country') || lower.includes('region')) {
+            return 'Ubicación no soportada por la API de Gemini (400)';
+          }
+          if (lower.includes('billing')) {
+            return 'Este modelo requiere facturación activa en Google AI (400)';
+          }
+          if (apiMessage) {
+            const shortMsg = apiMessage.length > 110 ? apiMessage.slice(0, 107) + '...' : apiMessage;
+            return `Error de solicitud (400): ${shortMsg}`;
+          }
+          return 'Error de API (400)';
+        }
+        if (status === 404) {
+          return 'Modelo no disponible (404). Elige otro en Configuración.';
+        }
+        if (status === 429) {
+          if (
+            lower.includes('limit: 0') ||
+            lower.includes('per day') ||
+            lower.includes('daily') ||
+            lower.includes('generaterequestsperday')
+          ) {
+            return 'Sin cuota disponible para este modelo (429). Prueba otro modelo.';
+          }
+          return 'Límite temporal de peticiones (429). Intenta en unos segundos.';
+        }
+        if (status === 503) {
+          return 'Servicio de Gemini saturado (503). Intenta nuevamente.';
+        }
+        if (status >= 500) {
+          return `Error temporal del servidor (${status})`;
+        }
+        return `Error de API (${status})`;
+      }
+
+      function isFatal400(apiStatus, apiMessage) {
+        const lower = `${apiStatus} ${apiMessage}`.toLowerCase();
+        return (
+          lower.includes('api key') ||
+          lower.includes('api_key') ||
+          lower.includes('failed_precondition') ||
+          lower.includes('location') ||
+          lower.includes('country') ||
+          lower.includes('billing') ||
+          lower.includes('permission')
+        );
+      }
+
+      function downgradeCapabilitiesFor400(caps, apiMessage) {
+        const lower = String(apiMessage || '').toLowerCase();
+
+        if (
+          caps.thinking &&
+          (lower.includes('thinking') || lower.includes('budget') || lower.includes('level'))
+        ) {
+          if (caps.thinkingConfig && caps.thinkingConfig.thinkingLevel === 'minimal') {
+            caps.thinkingConfig = { thinkingLevel: 'low' };
+          } else {
+            caps.thinking = false;
+            caps.thinkingConfig = null;
+          }
+          return true;
+        }
+
+        if (caps.safetySettings && (lower.includes('safety') || lower.includes('harm'))) {
+          caps.safetySettings = false;
+          return true;
+        }
+
+        if (caps.schema && (lower.includes('schema') || lower.includes('responseschema'))) {
+          caps.schema = false;
+          return true;
+        }
+
+        if (
+          caps.jsonMime &&
+          (lower.includes('mime') || lower.includes('json') || lower.includes('generationconfig'))
+        ) {
+          caps.schema = false;
+          caps.jsonMime = false;
+          return true;
+        }
+
+        if (
+          caps.systemInstruction &&
+          (lower.includes('developer instruction') ||
+            lower.includes('system_instruction') ||
+            lower.includes('systeminstruction'))
+        ) {
+          caps.systemInstruction = false;
+          return true;
+        }
+
+        // Fallback escalonado genérico cuando el mensaje 400 no especifica el campo exacto
+        if (caps.thinking) {
+          caps.thinking = false;
+          caps.thinkingConfig = null;
+          return true;
+        }
+        if (caps.schema) {
+          caps.schema = false;
+          return true;
+        }
+        if (caps.safetySettings) {
+          caps.safetySettings = false;
+          return true;
+        }
+        if (caps.jsonMime) {
+          caps.jsonMime = false;
+          return true;
+        }
+        if (caps.systemInstruction) {
+          caps.systemInstruction = false;
+          return true;
+        }
+        return false;
+      }
+
+      function sleepAbortable(ms, externalSignal) {
+        return new Promise((resolve, reject) => {
+          if (externalSignal && externalSignal.aborted) {
+            const abortErr = new Error('Solicitud cancelada');
+            abortErr.code = 'ABORTED';
+            reject(abortErr);
+            return;
+          }
+
+          const onAbort = () => {
+            clearTimeout(timer);
+            const abortErr = new Error('Solicitud cancelada');
+            abortErr.code = 'ABORTED';
+            reject(abortErr);
+          };
+
+          const timer = setTimeout(() => {
+            if (externalSignal) externalSignal.removeEventListener('abort', onAbort);
+            resolve();
+          }, ms);
+
+          if (externalSignal) {
+            externalSignal.addEventListener('abort', onAbort, { once: true });
+          }
+        });
+      }
+
+      async function fetchWithTimeout(url, options, timeoutMs, externalSignal) {
+        if (externalSignal && externalSignal.aborted) {
+          const abortErr = new Error('Solicitud cancelada');
+          abortErr.code = 'ABORTED';
+          throw abortErr;
+        }
+
+        const controller = new AbortController();
+        let timedOut = false;
+
+        const onExternalAbort = () => controller.abort();
+        if (externalSignal) {
+          externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+        }
+
+        const timer = setTimeout(() => {
+          timedOut = true;
+          controller.abort();
+        }, timeoutMs);
+
+        try {
+          return await fetch(url, { ...options, signal: controller.signal });
+        } catch (err) {
+          if (timedOut) {
+            const timeoutErr = new Error(`Tiempo de espera agotado (${Math.round(timeoutMs / 1000)} s)`);
+            timeoutErr.code = 'TIMEOUT';
+            timeoutErr.retryable = true;
+            throw timeoutErr;
+          }
+          if ((externalSignal && externalSignal.aborted) || (err && err.name === 'AbortError')) {
+            const abortErr = new Error('Solicitud cancelada');
+            abortErr.code = 'ABORTED';
+            throw abortErr;
+          }
+          const netErr = new Error('Error de red al conectar con Gemini');
+          netErr.code = 'NETWORK';
+          netErr.retryable = true;
+          netErr.cause = err;
+          throw netErr;
+        } finally {
+          clearTimeout(timer);
+          if (externalSignal) {
+            externalSignal.removeEventListener('abort', onExternalAbort);
+          }
+        }
+      }
+
+      function computeRetryDelayMs(response, transientAttempt) {
+        if (response && response.headers) {
+          const retryAfter = response.headers.get('Retry-After');
+          if (retryAfter) {
+            const seconds = Number(retryAfter);
+            if (Number.isFinite(seconds) && seconds > 0 && seconds <= 10) {
+              return Math.ceil(seconds * 1000);
+            }
+          }
+        }
+        const base = 800 * Math.pow(2, transientAttempt);
+        const jitter = Math.floor(Math.random() * 350);
+        return base + jitter;
+      }
+
+      function isHardQuota429(errorBodyText) {
+        const lower = String(errorBodyText || '').toLowerCase();
+        return (
+          lower.includes('limit: 0') ||
+          lower.includes('per day') ||
+          lower.includes('daily') ||
+          lower.includes('generaterequestsperday')
+        );
+      }
+
+      function extractCandidateText(data) {
+        const blockReason = data?.promptFeedback?.blockReason;
+        const candidates = Array.isArray(data?.candidates) ? data.candidates : [];
+        const candidate = candidates[0] || null;
+
+        if (!candidate) {
+          if (blockReason) {
+            throw new Error(`Solicitud bloqueada por el modelo (${blockReason})`);
+          }
+          throw new Error('Respuesta vacía del modelo');
+        }
+
+        const finishReason = candidate.finishReason;
+        const parts = Array.isArray(candidate?.content?.parts) ? candidate.content.parts : [];
+        const answerText = parts
+          .filter(p => p && p.thought !== true && typeof p.text === 'string')
+          .map(p => p.text)
+          .join('')
+          .trim();
+
+        if (!answerText) {
+          if (finishReason === 'SAFETY' || finishReason === 'PROHIBITED_CONTENT' || finishReason === 'BLOCKLIST') {
+            throw new Error('Respuesta bloqueada por filtro de seguridad del modelo');
+          }
+          if (finishReason === 'RECITATION') {
+            throw new Error('Respuesta bloqueada por restricción de citación');
+          }
+          if (finishReason === 'MAX_TOKENS') {
+            throw new Error('Respuesta incompleta por límite de tokens');
+          }
+          throw new Error('Respuesta vacía del modelo');
+        }
+
+        return { answerText, finishReason };
+      }
+
+      /**
+       * Ejecuta la llamada a Gemini API con baja latencia (thinkingConfig por familia),
+       * degradación progresiva con caché por modelo, timeouts, cancelación y reintentos en errores transitorios.
+       */
+      async function callGeminiAPI(systemPrompt, userPrompt, options = {}) {
+        const { schema = null, signal = null } = options;
+        const apiKey = sanitizeApiKey(savedApiKey);
+        const selectedModel = normalizeModelId(savedModel);
+
+        if (!apiKey) {
+          const err = new Error('Configura tu API Key');
+          err.code = 'NO_API_KEY';
+          throw err;
+        }
+        if (!selectedModel) {
+          const err = new Error('Selecciona un modelo en Configuración');
+          err.code = 'NO_MODEL';
+          throw err;
+        }
+
+        const apiUrl = `${GEMINI_API_BASE}/models/${encodeURIComponent(selectedModel)}:generateContent`;
+        const baseCaps = getModelCapabilities(selectedModel);
+        const caps = {
+          ...baseCaps,
+          thinkingConfig: baseCaps.thinkingConfig ? { ...baseCaps.thinkingConfig } : null
+        };
+        const startedAt = Date.now();
+        const deadline = startedAt + TOTAL_CALL_TIMEOUT_MS;
+
+        let transientAttempt = 0;
+        let capabilityStep = 0;
+
+        while (true) {
+          const remaining = deadline - Date.now();
+          if (remaining <= 1500) {
+            const err = new Error('Tiempo de espera agotado al conectar con Gemini');
+            err.code = 'TIMEOUT';
+            throw err;
+          }
+
+          const payload = buildGeminiPayload(systemPrompt, userPrompt, schema, caps);
+          const attemptTimeout = Math.min(REQUEST_TIMEOUT_MS, remaining);
+
+          let response;
+          try {
+            response = await fetchWithTimeout(
+              apiUrl,
+              {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'x-goog-api-key': apiKey
+                },
+                body: JSON.stringify(payload)
+              },
+              attemptTimeout,
+              signal
+            );
+          } catch (err) {
+            if (err && err.code === 'ABORTED') throw err;
+
+            console.error('[Prontuario Jurídico][Gemini]', {
+              model: selectedModel,
+              code: err?.code || 'NETWORK',
+              message: err?.message,
+              cause: err?.cause?.message,
+              durationMs: Date.now() - startedAt
+            });
+
+            if (err && err.retryable && transientAttempt < MAX_TRANSIENT_RETRIES) {
+              const delayMs = computeRetryDelayMs(null, transientAttempt);
+              if (Date.now() + delayMs + 3000 < deadline) {
+                transientAttempt++;
+                await sleepAbortable(delayMs, signal);
+                continue;
+              }
+            }
+            throw err;
+          }
+
+          if (response.ok) {
+            modelCapabilitiesCache.set(selectedModel, caps);
+            let data;
+            try {
+              data = await response.json();
+            } catch (jsonErr) {
+              console.error('[Prontuario Jurídico][Gemini] JSON HTTP inválido:', jsonErr);
+              throw new Error('Respuesta HTTP inválida del servidor');
+            }
+
+            const { answerText, finishReason } = extractCandidateText(data);
+            try {
+              return parseDefensiveJSON(answerText);
+            } catch (parseErr) {
+              console.error('[Prontuario Jurídico][Gemini] Error al parsear respuesta:', {
+                model: selectedModel,
+                finishReason,
+                preview: answerText.slice(0, 260)
+              });
+              if (finishReason === 'MAX_TOKENS') {
+                throw new Error('Respuesta incompleta (límite de tokens)');
+              }
+              throw new Error('Respuesta con formato inválido');
+            }
+          }
+
+          const errBody = await response.text().catch(() => '');
+          const { apiStatus, apiMessage } = parseGoogleErrorBody(errBody);
+          const status = response.status;
+
+          console.error('[Prontuario Jurídico][Gemini] Error HTTP:', {
+            model: selectedModel,
+            status,
+            apiStatus,
+            apiMessage,
+            durationMs: Date.now() - startedAt
+          });
+
+          // Degradación progresiva ante HTTP 400 por parámetro opcional no soportado por el modelo
+          if (status === 400 && !isFatal400(apiStatus, apiMessage) && capabilityStep < MAX_CAPABILITY_FALLBACKS) {
+            if (downgradeCapabilitiesFor400(caps, apiMessage)) {
+              capabilityStep++;
+              continue;
+            }
+          }
+
+          // Reintentos con backoff ante errores transitorios del servidor o límites momentáneos
+          const isTransientStatus =
+            status === 500 ||
+            status === 502 ||
+            status === 503 ||
+            status === 504 ||
+            (status === 429 && !isHardQuota429(errBody));
+
+          if (isTransientStatus && transientAttempt < MAX_TRANSIENT_RETRIES) {
+            const delayMs = computeRetryDelayMs(response, transientAttempt);
+            if (Date.now() + delayMs + 3000 < deadline) {
+              transientAttempt++;
+              await sleepAbortable(delayMs, signal);
+              continue;
+            }
+          }
+
+          const apiErr = new Error(buildFriendlyApiError(status, errBody));
+          apiErr.status = status;
+          throw apiErr;
+        }
+      }
+
+      /**
+       * Modo "Expresión": devuelve { expression, synonyms } con 8 a 10 equivalencias breves.
+       */
+      async function generateByExpression(userExpression, signal) {
+        if (bridgeConnected) {
+          const data = await callAntigravityBridge({ mode: 'expr', expression: userExpression }, signal);
+          const synonyms = extractSynonymsList(data);
+          if (synonyms.length === 0) throw new Error('Sin equivalencias válidas');
+          return { expression: capitalizeFirst(data?.expression || userExpression), synonyms };
+        }
+
+        const systemPrompt =
+          'Eres un lexicógrafo jurídico experto en español formal, forense y doctrinal. ' +
+          'Responde EXCLUSIVAMENTE con un objeto JSON válido con la estructura exacta {"synonyms":["...", ...]}. ' +
+          'No incluyas explicaciones ni oraciones completas.';
+
+        const userPrompt =
+          `Expresión típica: "${userExpression}".\n` +
+          `Devuelve exclusivamente un objeto JSON válido:\n` +
+          `{"synonyms": [...]}\n` +
+          `Incluye entre 8 y 10 equivalencias breves en español formal y jurídico, directamente sustituibles, sin frases largas ni explicaciones.`;
+
+        const parsed = await callGeminiAPI(systemPrompt, userPrompt, {
+          schema: SYNONYMS_RESPONSE_SCHEMA,
+          signal
+        });
+        const synonyms = extractSynonymsList(parsed);
+        if (synonyms.length === 0) {
+          throw new Error('Sin equivalencias válidas');
+        }
+        return { expression: capitalizeFirst(userExpression), synonyms };
+      }
+
+      /**
+       * Modo "Por idea": NO redacta la idea; deduce un conector breve (1 a 4 palabras) y 8 a 10 equivalencias.
+       */
+      async function generateByIdea(ideaDescription, signal) {
+        if (bridgeConnected) {
+          const data = await callAntigravityBridge({ mode: 'idea', idea: ideaDescription }, signal);
+          const rawExpr = String(data?.expression || '').trim();
+          const synonyms = extractSynonymsList(data);
+          if (!rawExpr || synonyms.length === 0) throw new Error('No se pudo identificar el conector');
+          return { expression: capitalizeFirst(rawExpr), synonyms };
+        }
+
+        const systemPrompt =
+          'Eres un especialista en retórica jurídica, redacción forense y conectores discursivos en español. ' +
+          'REGLA ESTRICTA: NUNCA redactes ni desarrolles la idea del usuario. ' +
+          'Deduce la función discursiva o relación argumentativa que el usuario necesita expresar y devuelve EXCLUSIVAMENTE un objeto JSON válido con la estructura exacta {"expression":"...","synonyms":["...", ...]}. ' +
+          '"expression" debe ser un conector o locución breve de 1 a 4 palabras máximo. ' +
+          '"synonyms" debe incluir de 8 a 10 equivalencias formales/jurídicas breves que cumplan esa misma función.';
+
+        const userPrompt =
+          `Relación lógica o matiz descrito por el usuario:\n"""${ideaDescription}"""\n\n` +
+          `NO redactes la idea. Devuelve exclusivamente un JSON válido:\n` +
+          `{"expression": "...", "synonyms": [...]}\n` +
+          `- "expression": conector breve reutilizable (1 a 4 palabras) con mayúscula inicial.\n` +
+          `- "synonyms": 8 a 10 equivalencias formales o jurídicas breves.`;
+
+        const parsed = await callGeminiAPI(systemPrompt, userPrompt, {
+          schema: IDEA_RESPONSE_SCHEMA,
+          signal
+        });
+        const rawExpr = String(parsed?.expression || parsed?.conector || parsed?.label || '')
+          .trim()
+          .replace(/^["«']+|["»'.:;]+$/g, '');
+        const synonyms = extractSynonymsList(parsed);
+
+        if (!rawExpr || synonyms.length === 0) {
+          throw new Error('No se pudo identificar el conector');
+        }
+        return { expression: capitalizeFirst(rawExpr), synonyms };
+      }
+
+      /**
+       * Botón "+ Más alternativas": genera 5 a 7 equivalencias jurídicas NUEVAS sin duplicar las existentes.
+       */
+      async function generateMoreSynonyms(item, signal) {
+        if (bridgeConnected) {
+          const data = await callAntigravityBridge(
+            { mode: 'more', expression: item.label, existingSynonyms: item.synonyms },
+            signal
+          );
+          return extractSynonymsList(data);
+        }
+
+        const systemPrompt =
+          'Eres un lexicógrafo jurídico en español formal, forense y doctrinal. ' +
+          'Devuelve EXCLUSIVAMENTE un objeto JSON válido con la estructura {"synonyms":["...", ...]}. ' +
+          'No repitas ninguno de los términos existentes ni redactes oraciones completas.';
+
+        const userPrompt =
+          `Expresión típica: "${item.label}".\n` +
+          `Equivalencias ya existentes (PROHIBIDO repetirlas): ${JSON.stringify(item.synonyms)}.\n` +
+          `Genera entre 5 y 7 equivalencias formales/jurídicas NUEVAS y breves dentro de {"synonyms":[...]}.`;
+
+        const parsed = await callGeminiAPI(systemPrompt, userPrompt, {
+          schema: SYNONYMS_RESPONSE_SCHEMA,
+          signal
+        });
+        return extractSynonymsList(parsed);
+      }
+
+      function parseModelVersionScore(modelId) {
+        const m = modelId.match(/gemini-(\d+(?:\.\d+)?)/i);
+        if (!m) return 0;
+        const num = Number(m[1]);
+        return Number.isFinite(num) ? Math.round(num * 100) : 0;
+      }
+
+      function rankModelForFastJson(modelId) {
+        const lower = modelId.toLowerCase();
+        const isGemini = lower.startsWith('gemini-');
+        const versionScore = parseModelVersionScore(lower);
+        const isLegacy = versionScore > 0 && versionScore < 250;
+        const isPreviewOrExp = /(preview|exp|experimental|001|002|\d{2}-\d{2,4})/.test(lower);
+
+        let tier = 4;
+        if (isGemini) {
+          if (lower.includes('flash-lite') && !isLegacy) tier = 0;
+          else if (lower.includes('flash') && !isLegacy) tier = 1;
+          else if (lower.includes('pro') && !isLegacy) tier = 2;
+          else tier = 3;
+        }
+
+        return { tier, versionScore, isPreviewOrExp: isPreviewOrExp ? 1 : 0 };
+      }
+
+      /**
+       * Consulta la lista completa y paginada de modelos de texto disponibles para la API Key,
+       * filtrando modelos incompatibles (audio/imagen/tts/robótica) y priorizando los Flash más rápidos.
+       */
+      async function fetchAccountModels(apiKey, signal) {
+        const cleanKey = sanitizeApiKey(apiKey);
+        const allValidIds = [];
+        let pageToken = '';
+        let pageCount = 0;
+        const MAX_PAGES = 5;
+
+        while (pageCount < MAX_PAGES) {
+          const params = new URLSearchParams({ pageSize: '1000' });
+          if (pageToken) params.set('pageToken', pageToken);
+          const url = `${GEMINI_API_BASE}/models?${params.toString()}`;
+
+          let response;
+          try {
+            response = await fetchWithTimeout(
+              url,
+              {
+                method: 'GET',
+                headers: { 'x-goog-api-key': cleanKey }
+              },
+              MODELS_TIMEOUT_MS,
+              signal
+            );
+          } catch (err) {
+            if (err && err.code === 'ABORTED') throw err;
+            console.error('[Prontuario Jurídico][Gemini] Error listando modelos:', err);
+            throw err;
+          }
+
+          if (!response.ok) {
+            const errBody = await response.text().catch(() => '');
+            console.error('[Prontuario Jurídico][Gemini] Error HTTP listando modelos:', {
+              status: response.status,
+              ...parseGoogleErrorBody(errBody)
+            });
+            throw new Error(buildFriendlyApiError(response.status, errBody));
+          }
+
+          const data = await response.json();
+          const models = Array.isArray(data?.models) ? data.models : [];
+
+          for (const m of models) {
+            if (
+              m &&
+              typeof m.name === 'string' &&
+              Array.isArray(m.supportedGenerationMethods) &&
+              m.supportedGenerationMethods.includes('generateContent')
+            ) {
+              const id = normalizeModelId(m.name);
+              if (id && !EXCLUDED_MODEL_PATTERN.test(id)) {
+                allValidIds.push(id);
+              }
+            }
+          }
+
+          pageCount++;
+          pageToken = typeof data?.nextPageToken === 'string' ? data.nextPageToken.trim() : '';
+          if (!pageToken) break;
+        }
+
+        const unique = Array.from(new Set(allValidIds));
+        unique.sort((a, b) => {
+          const ra = rankModelForFastJson(a);
+          const rb = rankModelForFastJson(b);
+          if (ra.tier !== rb.tier) return ra.tier - rb.tier;
+          if (ra.versionScore !== rb.versionScore) return rb.versionScore - ra.versionScore;
+          if (ra.isPreviewOrExp !== rb.isPreviewOrExp) return ra.isPreviewOrExp - rb.isPreviewOrExp;
+          return a.localeCompare(b);
+        });
+
+        return unique;
+      }
+
+      // =====================================================================
+      // 7. RENDERIZADO DE LA INTERFAZ PRINCIPAL
+      // =====================================================================
+
+      function renderGrid() {
+        const filtered = getFilteredItems();
+        const isFiltered = Boolean(normalizeKey(searchQuery));
+
+        if (clearSearchBtn) {
+          clearSearchBtn.classList.toggle('hidden', !searchQuery);
+        }
+
+        if (filtered.length > 0 && !filtered.some(it => it.id === selectedId)) {
+          selectedId = filtered[0].id;
+        }
+
+        const itemsHtml = filtered.map(item => {
+          const isActive = item.id === selectedId;
+          const btnClasses = isActive
+            ? 'bg-navy text-white border-navy shadow-sm'
+            : 'bg-surface text-ink border-hairline hover:border-navy/50 hover:bg-navy-soft/50';
+
+          return `
+            <button
+              type="button"
+              data-expr-id="${escapeHtml(item.id)}"
+              draggable="${isFiltered ? 'false' : 'true'}"
+              aria-pressed="${isActive ? 'true' : 'false'}"
+              title="${isFiltered ? escapeHtml(item.label) : 'Clic para ver · Arrastra para reordenar'}"
+              class="expr-btn text-left px-3.5 py-2.5 rounded-xl border text-sm font-medium leading-snug transition-all cursor-pointer flex items-center justify-between gap-2 min-h-[46px] ${btnClasses}"
+            >
+              <span class="break-words">${escapeHtml(item.label)}</span>
+              ${item.isCustom ? `<span class="w-1.5 h-1.5 rounded-full shrink-0 ${isActive ? 'bg-[#E7D5A7]' : 'bg-navy/45'}"></span>` : ''}
+            </button>
+          `;
+        }).join('');
+
+        const addButtonHtml = `
+          <button
+            type="button"
+            id="openAddModalBtn"
+            class="px-3.5 py-2.5 rounded-xl border border-dashed border-navy/45 hover:border-navy bg-transparent hover:bg-navy-soft/60 text-navy text-sm font-medium transition-colors cursor-pointer flex items-center justify-center gap-1.5 min-h-[46px]"
+          >
+            <svg class="icon-svg" width="16" height="16" style="width:16px;height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            <span>Añadir</span>
+          </button>
+        `;
+
+        if (isFiltered && filtered.length === 0) {
+          buttonsGrid.innerHTML = `
+            <div class="col-span-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-surface border border-hairline text-sm text-muted">
+              <span>Sin coincidencias para "${escapeHtml(searchQuery.trim())}".</span>
+              <button
+                type="button"
+                id="resetSearchInlineBtn"
+                class="text-xs font-medium text-navy hover:underline cursor-pointer shrink-0"
+              >
+                Limpiar búsqueda
+              </button>
+            </div>
+          ` + addButtonHtml;
+        } else {
+          buttonsGrid.innerHTML = itemsHtml + addButtonHtml;
+        }
+
+        if (restorePresetsBar && restorePresetsBtn) {
+          if (deletedPresetIds.size > 0) {
+            restorePresetsBtn.textContent = `Restaurar precargadas (${deletedPresetIds.size})`;
+            restorePresetsBar.classList.remove('hidden');
+          } else {
+            restorePresetsBar.classList.add('hidden');
+          }
+        }
+
+        buttonsGrid.querySelectorAll('.expr-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-expr-id');
+            if (id && id !== selectedId) {
+              selectedId = id;
+              isEditingLabel = false;
+              editingSynonymIndex = null;
+              confirmDeleteCustom = false;
+              renderGrid();
+              renderDetail();
+            }
+          });
+
+          if (!isFiltered) {
+            btn.addEventListener('dragstart', e => {
+              draggedExprId = btn.getAttribute('data-expr-id');
+              btn.classList.add('opacity-50');
+              if (e.dataTransfer) {
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', draggedExprId || '');
+              }
+            });
+            btn.addEventListener('dragend', () => {
+              draggedExprId = null;
+              btn.classList.remove('opacity-50');
+              buttonsGrid.querySelectorAll('.expr-btn').forEach(el => {
+                el.classList.remove('ring-2', 'ring-navy/45');
+              });
+            });
+            btn.addEventListener('dragover', e => {
+              if (!draggedExprId) return;
+              const targetId = btn.getAttribute('data-expr-id');
+              if (targetId && targetId !== draggedExprId) {
+                e.preventDefault();
+                if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+                btn.classList.add('ring-2', 'ring-navy/45');
+              }
+            });
+            btn.addEventListener('dragleave', () => {
+              btn.classList.remove('ring-2', 'ring-navy/45');
+            });
+            btn.addEventListener('drop', e => {
+              e.preventDefault();
+              btn.classList.remove('ring-2', 'ring-navy/45');
+              const targetId = btn.getAttribute('data-expr-id');
+              if (draggedExprId && targetId && draggedExprId !== targetId) {
+                if (moveExpression(draggedExprId, targetId)) {
+                  renderGrid();
+                  if (isEditingLabel) renderDetail();
+                  showToast('Orden actualizado');
+                }
+              }
+              draggedExprId = null;
+            });
+          }
+        });
+
+        const resetSearchInline = document.getElementById('resetSearchInlineBtn');
+        if (resetSearchInline) {
+          resetSearchInline.addEventListener('click', () => {
+            searchQuery = '';
+            if (searchInput) searchInput.value = '';
+            renderGrid();
+            renderDetail();
+          });
+        }
+
+        const openAddBtn = document.getElementById('openAddModalBtn');
+        if (openAddBtn) {
+          openAddBtn.addEventListener('click', openAddModal);
+        }
+      }
+
+      function renderDetail() {
+        const item = getItemById(selectedId);
+        if (!item) {
+          detailPanel.innerHTML = allItems.length === 0
+            ? `
+              <div class="text-center py-6 text-sm text-muted space-y-2">
+                <p>No hay expresiones en el diccionario.</p>
+              </div>
+            `
+            : '';
+          return;
+        }
+
+        const exprIndex = allItems.findIndex(it => it.id === item.id);
+        const canMovePrev = exprIndex > 0;
+        const canMoveNext = exprIndex !== -1 && exprIndex < allItems.length - 1;
+
+        const headerLeft = isEditingLabel
+          ? `
+            <form id="editLabelForm" class="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+              <input
+                type="text"
+                id="editLabelInput"
+                value="${escapeHtml(item.label)}"
+                aria-label="Nombre de la expresión"
+                class="flex-1 min-w-[160px] px-3 py-1.5 rounded-lg bg-ivory border border-navy/50 text-sm sm:text-base font-medium text-ink focus:outline-none focus:ring-2 focus:ring-navy/20"
+                required
+              />
+              <div class="inline-flex items-center rounded-lg border border-hairline bg-ivory overflow-hidden" title="Cambiar posición en la cuadrícula">
+                <button
+                  type="button"
+                  id="moveExprPrevBtn"
+                  ${canMovePrev ? '' : 'disabled'}
+                  aria-label="Mover expresión antes"
+                  title="Mover antes"
+                  class="px-2 py-1.5 text-xs font-medium text-muted hover:text-navy hover:bg-navy-soft disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                >←</button>
+                <button
+                  type="button"
+                  id="moveExprNextBtn"
+                  ${canMoveNext ? '' : 'disabled'}
+                  aria-label="Mover expresión después"
+                  title="Mover después"
+                  class="px-2 py-1.5 text-xs font-medium text-muted hover:text-navy hover:bg-navy-soft border-l border-hairline disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                >→</button>
+              </div>
+              <button
+                type="submit"
+                class="px-3 py-1.5 rounded-lg bg-navy hover:bg-navy-hover text-white text-xs font-medium transition-colors cursor-pointer"
+              >
+                Listo
+              </button>
+            </form>
+          `
+          : `
+            <div class="flex flex-wrap items-center gap-2.5 min-w-0">
+              <h2 class="font-editorial text-xl sm:text-2xl font-bold text-ink tracking-tight">
+                ${escapeHtml(item.label)}
+              </h2>
+              <button
+                type="button"
+                id="editLabelBtn"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-ivory hover:bg-navy-soft border border-hairline text-muted hover:text-navy text-xs font-medium transition-colors cursor-pointer"
+              >
+                <svg class="icon-svg" width="14" height="14" style="width:14px;height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 20h9" />
+                  <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                </svg>
+                <span>Editar</span>
+              </button>
+            </div>
+          `;
+
+        const headerRight = confirmDeleteCustom
+          ? `
+            <div class="flex items-center gap-1.5 text-xs">
+              <button
+                type="button"
+                id="confirmDelCustomBtn"
+                class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-medium transition-colors cursor-pointer"
+              >
+                Confirmar
+              </button>
+              <button
+                type="button"
+                id="cancelDelCustomBtn"
+                class="px-2.5 py-1 rounded-lg bg-ivory hover:bg-hairline/75 text-muted font-medium transition-colors cursor-pointer"
+              >
+                Cancelar
+              </button>
+            </div>
+          `
+          : `
+            <button
+              type="button"
+              id="requestDelCustomBtn"
+              class="text-xs font-medium text-muted hover:text-rose-700 transition-colors cursor-pointer px-2 py-1 rounded-lg hover:bg-rose-50"
+            >
+              Eliminar
+            </button>
+          `;
+
+        let chipsHtml = '';
+        if (isEditingLabel) {
+          chipsHtml = item.synonyms.map((syn, idx) => {
+            if (editingSynonymIndex === idx) {
+              return `
+                <form id="editSynForm" data-syn-index="${idx}" class="inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-navy bg-surface shadow-sm">
+                  <input
+                    type="text"
+                    id="editSynInput"
+                    value="${escapeHtml(syn)}"
+                    aria-label="Editar palabra"
+                    class="w-40 sm:w-48 px-2 py-0.5 rounded-lg bg-ivory text-sm text-ink focus:outline-none"
+                    required
+                  />
+                  <button
+                    type="submit"
+                    aria-label="Guardar palabra"
+                    class="px-2 py-0.5 rounded-lg bg-navy text-white text-xs font-medium hover:bg-navy-hover cursor-pointer"
+                  >✓</button>
+                  <button
+                    type="button"
+                    id="cancelEditSynBtn"
+                    aria-label="Cancelar edición"
+                    class="px-1.5 py-0.5 rounded-lg text-muted hover:text-ink text-xs cursor-pointer"
+                  >×</button>
+                </form>
+              `;
+            }
+
+            const canLeft = idx > 0;
+            const canRight = idx < item.synonyms.length - 1;
+            return `
+              <div
+                data-syn-index="${idx}"
+                draggable="true"
+                class="syn-edit-chip inline-flex items-center rounded-xl border border-hairline bg-ivory text-sm font-medium text-ink overflow-hidden transition-all"
+              >
+                <button
+                  type="button"
+                  data-syn-move-left="${idx}"
+                  ${canLeft ? '' : 'disabled'}
+                  aria-label="Mover antes"
+                  title="Mover antes"
+                  class="syn-move-left px-1.5 py-1.5 text-xs text-muted hover:text-navy hover:bg-navy-soft/70 disabled:opacity-25 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                >‹</button>
+                <button
+                  type="button"
+                  data-syn-edit-idx="${idx}"
+                  title="Clic para editar · Arrastra para reordenar"
+                  class="syn-edit-trigger px-2 py-1.5 text-ink hover:text-navy hover:bg-navy-soft/50 transition-colors cursor-pointer"
+                >${escapeHtml(syn)}</button>
+                <button
+                  type="button"
+                  data-syn-move-right="${idx}"
+                  ${canRight ? '' : 'disabled'}
+                  aria-label="Mover después"
+                  title="Mover después"
+                  class="syn-move-right px-1.5 py-1.5 text-xs text-muted hover:text-navy hover:bg-navy-soft/70 disabled:opacity-25 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                >›</button>
+                <button
+                  type="button"
+                  data-syn-del-idx="${idx}"
+                  aria-label="Borrar palabra"
+                  title="Borrar"
+                  class="syn-del-btn px-2 py-1.5 text-muted hover:text-rose-700 hover:bg-rose-50 border-l border-hairline transition-colors cursor-pointer"
+                >
+                  <svg class="icon-svg" width="13" height="13" style="width:13px;height:13px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
+                </button>
+              </div>
+            `;
+          }).join('');
+        } else {
+          const normQ = normalizeKey(searchQuery);
+          chipsHtml = item.synonyms.map(syn => {
+            const fav = isFavorite(item.id, syn);
+            const matchesSearch = Boolean(normQ && normalizeKey(syn).includes(normQ));
+            const chipClasses = fav
+              ? 'bg-gold-soft hover:bg-navy text-ink hover:text-white border-gold-border hover:border-navy'
+              : matchesSearch
+                ? 'bg-navy-soft hover:bg-navy text-navy hover:text-white border-navy/40 hover:border-navy'
+                : 'bg-ivory hover:bg-navy text-ink hover:text-white border-hairline hover:border-navy';
+
+            return `
+              <button
+                type="button"
+                data-synonym="${escapeHtml(syn)}"
+                class="syn-chip group inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-sm font-medium transition-colors cursor-pointer ${chipClasses}"
+              >
+                ${fav ? `
+                  <svg class="icon-svg text-gold group-hover:text-amber-300" width="14" height="14" style="width:14px;height:14px;" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2.4l2.92 5.92 6.53.95-4.73 4.61 1.12 6.51L12 17.32l-5.84 3.07 1.12-6.51L2.55 9.27l6.53-.95L12 2.4z" />
+                  </svg>
+                ` : ''}
+                <span>${escapeHtml(syn)}</span>
+              </button>
+            `;
+          }).join('');
+        }
+
+        const isGenThis = generatingMoreIds.has(item.id);
+        const thisErrorMsg = moreErrorById.get(item.id) || '';
+
+        const moreBtnHtml = isEditingLabel
+          ? ''
+          : `
+            <button
+              type="button"
+              id="moreAlternativesBtn"
+              ${isGenThis ? 'disabled' : ''}
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-dashed border-navy/45 hover:border-navy bg-navy-soft/65 hover:bg-navy-soft disabled:opacity-65 disabled:cursor-wait text-navy text-sm font-medium transition-colors cursor-pointer"
+            >
+              ${isGenThis ? `
+                <svg class="icon-svg spin-icon" width="16" height="16" style="width:16px;height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" stroke-opacity="0.25" />
+                  <path d="M21 12a9 9 0 0 0-9-9" stroke-linecap="round" />
+                </svg>
+                <span>Generando...</span>
+              ` : `
+                <svg class="icon-svg" width="16" height="16" style="width:16px;height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+                <span>Más alternativas</span>
+              `}
+            </button>
+          `;
+
+        const manualSynFormHtml = isEditingLabel
+          ? `
+            <form id="addManualSynForm" class="flex flex-wrap items-center gap-2 pt-1">
+              <input
+                type="text"
+                id="addManualSynInput"
+                autocomplete="off"
+                placeholder="Añadir palabra (o varias separadas por coma)..."
+                class="flex-1 min-w-[200px] px-3 py-1.5 rounded-xl bg-ivory border border-hairline text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-navy/20 focus:border-navy transition-all"
+              />
+              <button
+                type="submit"
+                class="px-3.5 py-1.5 rounded-xl bg-navy-soft hover:bg-navy text-navy hover:text-white border border-navy/20 text-xs sm:text-sm font-medium transition-colors cursor-pointer"
+              >
+                + Añadir
+              </button>
+            </form>
+            <p class="text-[11px] text-muted">
+              Haz clic en una palabra para editarla, usa ‹ › o arrastra para cambiar el orden.
+            </p>
+          `
+          : '';
+
+        const errorNoticeHtml = thisErrorMsg
+          ? `
+            <div role="alert" class="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2">
+              ${escapeHtml(thisErrorMsg)}
+            </div>
+          `
+          : '';
+
+        detailPanel.innerHTML = `
+          <div class="space-y-4 animate-panel">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-hairline/80">
+              ${headerLeft}
+              ${headerRight}
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              ${chipsHtml || (isEditingLabel ? '<span class="text-xs text-muted">Sin palabras aún. Añade una abajo.</span>' : '')}
+              ${moreBtnHtml}
+            </div>
+            ${manualSynFormHtml}
+            ${errorNoticeHtml}
+          </div>
+        `;
+
+        bindDetailEvents(item);
+      }
+
+      function bindDetailEvents(item) {
+        const editBtn = document.getElementById('editLabelBtn');
+        if (editBtn) {
+          editBtn.addEventListener('click', () => {
+            isEditingLabel = true;
+            editingSynonymIndex = null;
+            confirmDeleteCustom = false;
+            renderDetail();
+          });
+        }
+
+        const editForm = document.getElementById('editLabelForm');
+        if (editForm) {
+          const input = document.getElementById('editLabelInput');
+          editForm.addEventListener('submit', e => {
+            e.preventDefault();
+            const val = input ? input.value.trim() : '';
+            if (val && val !== item.label) {
+              updateExpressionLabel(item.id, val);
+              showToast('Guardado');
+            }
+            isEditingLabel = false;
+            editingSynonymIndex = null;
+            confirmDeleteCustom = false;
+            renderGrid();
+            renderDetail();
+            renderFavorites();
+          });
+          if (input) {
+            input.addEventListener('keydown', e => {
+              if (e.key === 'Escape') {
+                isEditingLabel = false;
+                editingSynonymIndex = null;
+                renderDetail();
+              }
+            });
+          }
+        }
+
+        const movePrevBtn = document.getElementById('moveExprPrevBtn');
+        if (movePrevBtn) {
+          movePrevBtn.addEventListener('click', () => {
+            if (moveExpressionByDelta(item.id, -1)) {
+              renderGrid();
+              renderDetail();
+            }
+          });
+        }
+
+        const moveNextBtn = document.getElementById('moveExprNextBtn');
+        if (moveNextBtn) {
+          moveNextBtn.addEventListener('click', () => {
+            if (moveExpressionByDelta(item.id, 1)) {
+              renderGrid();
+              renderDetail();
+            }
+          });
+        }
+
+        const reqDelBtn = document.getElementById('requestDelCustomBtn');
+        if (reqDelBtn) {
+          reqDelBtn.addEventListener('click', () => {
+            confirmDeleteCustom = true;
+            renderDetail();
+          });
+        }
+
+        const cancelDelBtn = document.getElementById('cancelDelCustomBtn');
+        if (cancelDelBtn) {
+          cancelDelBtn.addEventListener('click', () => {
+            confirmDeleteCustom = false;
+            renderDetail();
+          });
+        }
+
+        const confirmDelBtn = document.getElementById('confirmDelCustomBtn');
+        if (confirmDelBtn) {
+          confirmDelBtn.addEventListener('click', () => {
+            confirmDeleteCustom = false;
+            deleteExpression(item.id);
+            renderGrid();
+            renderDetail();
+            renderFavorites();
+            showToast('Eliminado');
+          });
+        }
+
+        // Eventos en modo edición de palabras
+        if (isEditingLabel) {
+          detailPanel.querySelectorAll('.syn-edit-trigger').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const idx = Number(btn.getAttribute('data-syn-edit-idx'));
+              if (!Number.isInteger(idx)) return;
+              editingSynonymIndex = idx;
+              renderDetail();
+              const synInput = document.getElementById('editSynInput');
+              if (synInput) {
+                synInput.focus();
+                synInput.select();
+              }
+            });
+          });
+
+          const editSynForm = document.getElementById('editSynForm');
+          if (editSynForm) {
+            const idx = Number(editSynForm.getAttribute('data-syn-index'));
+            const synInput = document.getElementById('editSynInput');
+            editSynForm.addEventListener('submit', e => {
+              e.preventDefault();
+              const val = synInput ? synInput.value.trim() : '';
+              const res = updateSynonymAt(item.id, idx, val);
+              if (!res.ok) {
+                showToast(res.reason === 'duplicate' ? 'Ya existe esa palabra' : 'Palabra inválida');
+                return;
+              }
+              editingSynonymIndex = null;
+              renderDetail();
+              renderFavorites();
+              showToast('Palabra actualizada');
+            });
+            if (synInput) {
+              synInput.addEventListener('keydown', e => {
+                if (e.key === 'Escape') {
+                  editingSynonymIndex = null;
+                  renderDetail();
+                }
+              });
+            }
+          }
+
+          const cancelEditSynBtn = document.getElementById('cancelEditSynBtn');
+          if (cancelEditSynBtn) {
+            cancelEditSynBtn.addEventListener('click', () => {
+              editingSynonymIndex = null;
+              renderDetail();
+            });
+          }
+
+          detailPanel.querySelectorAll('.syn-move-left').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const idx = Number(btn.getAttribute('data-syn-move-left'));
+              if (moveSynonym(item.id, idx, idx - 1)) {
+                editingSynonymIndex = null;
+                renderDetail();
+              }
+            });
+          });
+
+          detailPanel.querySelectorAll('.syn-move-right').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const idx = Number(btn.getAttribute('data-syn-move-right'));
+              if (moveSynonym(item.id, idx, idx + 1)) {
+                editingSynonymIndex = null;
+                renderDetail();
+              }
+            });
+          });
+
+          detailPanel.querySelectorAll('.syn-del-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const idx = Number(btn.getAttribute('data-syn-del-idx'));
+              if (deleteSynonymAt(item.id, idx)) {
+                editingSynonymIndex = null;
+                renderDetail();
+                renderFavorites();
+                showToast('Palabra eliminada');
+              }
+            });
+          });
+
+          // Drag & drop de sinónimos dentro de la expresión
+          detailPanel.querySelectorAll('.syn-edit-chip').forEach(chip => {
+            chip.addEventListener('dragstart', e => {
+              draggedSynIndex = Number(chip.getAttribute('data-syn-index'));
+              chip.classList.add('opacity-50');
+              if (e.dataTransfer) {
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', String(draggedSynIndex));
+              }
+            });
+            chip.addEventListener('dragend', () => {
+              draggedSynIndex = null;
+              chip.classList.remove('opacity-50');
+              detailPanel.querySelectorAll('.syn-edit-chip').forEach(el => {
+                el.classList.remove('ring-2', 'ring-navy/45');
+              });
+            });
+            chip.addEventListener('dragover', e => {
+              if (draggedSynIndex === null) return;
+              const targetIdx = Number(chip.getAttribute('data-syn-index'));
+              if (Number.isInteger(targetIdx) && targetIdx !== draggedSynIndex) {
+                e.preventDefault();
+                if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+                chip.classList.add('ring-2', 'ring-navy/45');
+              }
+            });
+            chip.addEventListener('dragleave', () => {
+              chip.classList.remove('ring-2', 'ring-navy/45');
+            });
+            chip.addEventListener('drop', e => {
+              e.preventDefault();
+              chip.classList.remove('ring-2', 'ring-navy/45');
+              const targetIdx = Number(chip.getAttribute('data-syn-index'));
+              if (draggedSynIndex !== null && Number.isInteger(targetIdx) && draggedSynIndex !== targetIdx) {
+                if (moveSynonym(item.id, draggedSynIndex, targetIdx)) {
+                  editingSynonymIndex = null;
+                  renderDetail();
+                }
+              }
+              draggedSynIndex = null;
+            });
+          });
+
+          const addManualSynForm = document.getElementById('addManualSynForm');
+          if (addManualSynForm) {
+            addManualSynForm.addEventListener('submit', e => {
+              e.preventDefault();
+              const input = document.getElementById('addManualSynInput');
+              const raw = input ? input.value.trim() : '';
+              if (!raw) return;
+              const terms = raw
+                .split(/[\n,;]+/)
+                .map(s => s.trim())
+                .filter(Boolean);
+              const added = appendSynonyms(item.id, terms);
+              if (added > 0) {
+                renderDetail();
+                const nextInput = document.getElementById('addManualSynInput');
+                if (nextInput) nextInput.focus();
+                showToast(added === 1 ? 'Palabra añadida' : `+${added} palabras`);
+              } else {
+                showToast('Ya existe en esta expresión');
+              }
+            });
+          }
+          return;
+        }
+
+        // Clic en chip de sinónimo (modo normal): copiar + guardar favorito
+        detailPanel.querySelectorAll('.syn-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const term = btn.getAttribute('data-synonym');
+            if (!term) return;
+            copyToClipboard(term);
+            const wasAdded = addFavorite(item, term);
+            if (wasAdded) {
+              renderDetail();
+              renderFavorites();
+              showToast('Copiado · Guardado ★');
+            } else {
+              showToast('Copiado');
+            }
+          });
+        });
+
+        // Botón "+ Más alternativas" (estado aislado por expresión y cancelable al eliminar)
+        const moreBtn = document.getElementById('moreAlternativesBtn');
+        if (moreBtn) {
+          moreBtn.addEventListener('click', async () => {
+            const targetId = item.id;
+            if (generatingMoreIds.has(targetId)) return;
+
+            if (!ensureApiConfigured()) return;
+
+            const currentItem = getItemById(targetId);
+            if (!currentItem) return;
+
+            const controller = new AbortController();
+            generatingMoreIds.add(targetId);
+            moreAbortById.set(targetId, controller);
+            moreErrorById.delete(targetId);
+            if (selectedId === targetId) renderDetail();
+
+            try {
+              const incoming = await generateMoreSynonyms(currentItem, controller.signal);
+              const latestItem = getItemById(targetId);
+              if (!latestItem) return;
+
+              const addedCount = appendSynonyms(targetId, incoming);
+              if (selectedId === targetId) {
+                showToast(addedCount > 0 ? `+${addedCount} alternativas` : 'Sin novedades');
+              } else if (addedCount > 0) {
+                showToast(`+${addedCount} alternativas en "${latestItem.label}"`);
+              }
+            } catch (err) {
+              if (err && err.code === 'ABORTED') return;
+              const msg = err && err.message ? err.message : 'Error al generar';
+              if (getItemById(targetId)) {
+                moreErrorById.set(targetId, msg);
+              }
+              showToast(msg);
+            } finally {
+              if (moreAbortById.get(targetId) === controller) {
+                moreAbortById.delete(targetId);
+              }
+              generatingMoreIds.delete(targetId);
+              if (selectedId === targetId) renderDetail();
+            }
+          });
+        }
+      }
+
+      function renderFavorites() {
+        headerFavCount.textContent = String(favorites.length);
+
+        const shouldDisplay = favorites.length > 0 || forceShowFavorites;
+        if (!shouldDisplay) {
+          favoritesSection.classList.add('hidden');
+          favoritesSection.innerHTML = '';
+          return;
+        }
+
+        favoritesSection.classList.remove('hidden');
+
+        if (favorites.length === 0) {
+          confirmClearFavorites = false;
+          favoritesSection.innerHTML = `
+            <div class="flex items-center justify-between">
+              <div class="inline-flex items-center gap-1.5 text-sm font-semibold text-gold-text">
+                <svg class="icon-svg" width="16" height="16" style="width:16px;height:16px;" viewBox="0 0 24 24" fill="#B8860B" aria-hidden="true">
+                  <path d="M12 2.4l2.92 5.92 6.53.95-4.73 4.61 1.12 6.51L12 17.32l-5.84 3.07 1.12-6.51L2.55 9.27l6.53-.95L12 2.4z" />
+                </svg>
+                <span>0</span>
+              </div>
+              <button
+                type="button"
+                id="closeEmptyFavBtn"
+                aria-label="Cerrar"
+                class="p-1.5 rounded-lg text-muted hover:text-ink hover:bg-ivory transition-colors cursor-pointer"
+              >
+                <svg class="icon-svg" width="16" height="16" style="width:16px;height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
+          `;
+
+          const closeEmptyBtn = document.getElementById('closeEmptyFavBtn');
+          if (closeEmptyBtn) {
+            closeEmptyBtn.addEventListener('click', () => {
+              forceShowFavorites = false;
+              renderFavorites();
+            });
+          }
+          return;
+        }
+
+        // Agrupar favoritos bajo su expresión típica
+        const groupedMap = new Map();
+        for (const fav of favorites) {
+          const liveItem = getItemById(fav.expressionId);
+          const groupLabel = liveItem ? liveItem.label : (fav.expressionLabel || 'Expresión');
+
+          if (!groupedMap.has(fav.expressionId)) {
+            groupedMap.set(fav.expressionId, {
+              id: fav.expressionId,
+              label: groupLabel,
+              exists: Boolean(liveItem),
+              terms: []
+            });
+          }
+          groupedMap.get(fav.expressionId).terms.push(fav.term);
+        }
+
+        const groupsHtml = Array.from(groupedMap.values()).map(group => `
+          <div class="space-y-2">
+            ${group.exists ? `
+              <button
+                type="button"
+                data-jump-id="${escapeHtml(group.id)}"
+                class="fav-jump-btn text-xs font-semibold uppercase tracking-wider text-navy hover:text-navy-hover transition-colors cursor-pointer"
+              >
+                ${escapeHtml(group.label)}
+              </button>
+            ` : `
+              <div class="text-xs font-semibold uppercase tracking-wider text-muted">
+                ${escapeHtml(group.label)}
+              </div>
+            `}
+            <div class="flex flex-wrap gap-2">
+              ${group.terms.map(term => `
+                <div
+                  draggable="true"
+                  data-fav-group-id="${escapeHtml(group.id)}"
+                  data-fav-term="${escapeHtml(term)}"
+                  class="fav-chip inline-flex items-center rounded-xl bg-gold-soft border border-gold-border overflow-hidden transition-all"
+                >
+                  <button
+                    type="button"
+                    data-fav-copy="${escapeHtml(term)}"
+                    title="Clic para copiar · Arrastra para reordenar"
+                    class="fav-copy-btn px-3 py-1.5 text-sm font-medium text-ink hover:bg-navy hover:text-white transition-colors cursor-pointer"
+                  >
+                    ${escapeHtml(term)}
+                  </button>
+                  <button
+                    type="button"
+                    data-fav-rm-id="${escapeHtml(group.id)}"
+                    data-fav-rm-term="${escapeHtml(term)}"
+                    aria-label="Quitar"
+                    class="fav-rm-btn px-2 py-1.5 text-muted hover:text-rose-700 hover:bg-rose-50 border-l border-gold-border/75 transition-colors cursor-pointer"
+                  >
+                    <svg class="icon-svg" width="14" height="14" style="width:14px;height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <line x1="18" y1="6" x2="6" y2="18" />
+                      <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `).join('');
+
+        const clearControlHtml = confirmClearFavorites
+          ? `
+            <div class="flex items-center gap-1.5 text-xs">
+              <button
+                type="button"
+                id="confirmClearFavBtn"
+                class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-medium transition-colors cursor-pointer"
+              >
+                Confirmar
+              </button>
+              <button
+                type="button"
+                id="cancelClearFavBtn"
+                class="px-2.5 py-1 rounded-lg bg-ivory hover:bg-hairline/75 text-muted font-medium transition-colors cursor-pointer"
+              >
+                Cancelar
+              </button>
+            </div>
+          `
+          : `
+            <button
+              type="button"
+              id="requestClearFavBtn"
+              class="text-xs font-medium text-muted hover:text-rose-700 transition-colors cursor-pointer px-2 py-1 rounded-lg hover:bg-rose-50"
+            >
+              Vaciar
+            </button>
+          `;
+
+        favoritesSection.innerHTML = `
+          <div class="space-y-4 animate-panel">
+            <div class="flex items-center justify-between pb-3 border-b border-hairline/80">
+              <div class="inline-flex items-center gap-1.5 text-sm font-semibold text-gold-text">
+                <svg class="icon-svg" width="16" height="16" style="width:16px;height:16px;" viewBox="0 0 24 24" fill="#B8860B" aria-hidden="true">
+                  <path d="M12 2.4l2.92 5.92 6.53.95-4.73 4.61 1.12 6.51L12 17.32l-5.84 3.07 1.12-6.51L2.55 9.27l6.53-.95L12 2.4z" />
+                </svg>
+                <span>${favorites.length}</span>
+              </div>
+              ${clearControlHtml}
+            </div>
+            <div class="space-y-4">
+              ${groupsHtml}
+            </div>
+          </div>
+        `;
+
+        favoritesSection.querySelectorAll('.fav-jump-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-jump-id');
+            if (!id) return;
+            selectedId = id;
+            isEditingLabel = false;
+            confirmDeleteCustom = false;
+            renderGrid();
+            renderDetail();
+            detailPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+        });
+
+        favoritesSection.querySelectorAll('.fav-copy-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const term = btn.getAttribute('data-fav-copy');
+            if (!term) return;
+            copyToClipboard(term);
+            showToast('Copiado');
+          });
+        });
+
+        favoritesSection.querySelectorAll('.fav-rm-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-fav-rm-id');
+            const term = btn.getAttribute('data-fav-rm-term');
+            if (!id || !term) return;
+            removeFavorite(id, term);
+            confirmClearFavorites = false;
+            if (favorites.length === 0) forceShowFavorites = false;
+            renderDetail();
+            renderFavorites();
+            showToast('Eliminado');
+          });
+        });
+
+        let draggedFav = null;
+        favoritesSection.querySelectorAll('.fav-chip').forEach(chip => {
+          chip.addEventListener('dragstart', e => {
+            draggedFav = {
+              groupId: chip.getAttribute('data-fav-group-id'),
+              term: chip.getAttribute('data-fav-term')
+            };
+            chip.classList.add('opacity-50');
+            if (e.dataTransfer) {
+              e.dataTransfer.effectAllowed = 'move';
+              e.dataTransfer.setData('text/plain', draggedFav.term || '');
+            }
+          });
+          chip.addEventListener('dragend', () => {
+            draggedFav = null;
+            chip.classList.remove('opacity-50');
+            favoritesSection.querySelectorAll('.fav-chip').forEach(el => {
+              el.classList.remove('ring-2', 'ring-gold');
+            });
+          });
+          chip.addEventListener('dragover', e => {
+            if (!draggedFav) return;
+            const gId = chip.getAttribute('data-fav-group-id');
+            const t = chip.getAttribute('data-fav-term');
+            if (gId === draggedFav.groupId && t !== draggedFav.term) {
+              e.preventDefault();
+              chip.classList.add('ring-2', 'ring-gold');
+            }
+          });
+          chip.addEventListener('dragleave', () => {
+            chip.classList.remove('ring-2', 'ring-gold');
+          });
+          chip.addEventListener('drop', e => {
+            e.preventDefault();
+            chip.classList.remove('ring-2', 'ring-gold');
+            const gId = chip.getAttribute('data-fav-group-id');
+            const t = chip.getAttribute('data-fav-term');
+            if (draggedFav && gId === draggedFav.groupId && t && t !== draggedFav.term) {
+              if (moveFavoriteInGroup(gId, draggedFav.term, t)) {
+                renderFavorites();
+              }
+            }
+            draggedFav = null;
+          });
+        });
+
+        const reqClear = document.getElementById('requestClearFavBtn');
+        if (reqClear) {
+          reqClear.addEventListener('click', () => {
+            confirmClearFavorites = true;
+            renderFavorites();
+          });
+        }
+
+        const cancelClear = document.getElementById('cancelClearFavBtn');
+        if (cancelClear) {
+          cancelClear.addEventListener('click', () => {
+            confirmClearFavorites = false;
+            renderFavorites();
+          });
+        }
+
+        const confirmClear = document.getElementById('confirmClearFavBtn');
+        if (confirmClear) {
+          confirmClear.addEventListener('click', () => {
+            favorites = [];
+            confirmClearFavorites = false;
+            forceShowFavorites = false;
+            saveJSON(FAVORITES_KEY, favorites);
+            renderDetail();
+            renderFavorites();
+            showToast('Vaciado');
+          });
+        }
+      }
+
+      // =====================================================================
+      // 8. MODAL "+ AÑADIR" (MODO EXPRESIÓN / MODO POR IDEA / MODO MANUAL)
+      // =====================================================================
+      function setAddModalMode(mode) {
+        if (isAddSubmitting) return;
+        modalMode = mode;
+        clearAddModalError();
+
+        const activeTabCls = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer bg-navy text-white';
+        const idleTabCls = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer text-muted hover:text-ink';
+
+        tabExprBtn.className = mode === 'expr' ? activeTabCls : idleTabCls;
+        tabExprBtn.setAttribute('aria-selected', mode === 'expr' ? 'true' : 'false');
+        tabIdeaBtn.className = mode === 'idea' ? activeTabCls : idleTabCls;
+        tabIdeaBtn.setAttribute('aria-selected', mode === 'idea' ? 'true' : 'false');
+        tabManualBtn.className = mode === 'manual' ? activeTabCls : idleTabCls;
+        tabManualBtn.setAttribute('aria-selected', mode === 'manual' ? 'true' : 'false');
+
+        exprInputContainer.classList.toggle('hidden', mode !== 'expr');
+        ideaInputContainer.classList.toggle('hidden', mode !== 'idea');
+        manualInputContainer.classList.toggle('hidden', mode !== 'manual');
+
+        if (mode === 'expr') {
+          submitAddBtnLabel.textContent = 'Generar';
+          setTimeout(() => exprInput.focus(), 20);
+        } else if (mode === 'idea') {
+          submitAddBtnLabel.textContent = 'Encontrar conector';
+          setTimeout(() => ideaInput.focus(), 20);
+        } else {
+          submitAddBtnLabel.textContent = 'Guardar';
+          setTimeout(() => manualLabelInput.focus(), 20);
+        }
+      }
+
+      function setAddModalLoading(loading) {
+        isAddSubmitting = loading;
+        submitAddModalBtn.disabled = loading;
+        exprInput.disabled = loading;
+        ideaInput.disabled = loading;
+        manualLabelInput.disabled = loading;
+        manualSynonymsInput.disabled = loading;
+        tabExprBtn.disabled = loading;
+        tabIdeaBtn.disabled = loading;
+        tabManualBtn.disabled = loading;
+
+        if (loading) {
+          submitAddSpinner.classList.remove('hidden');
+          submitAddBtnLabel.textContent = 'Generando...';
+        } else {
+          submitAddSpinner.classList.add('hidden');
+          submitAddBtnLabel.textContent =
+            modalMode === 'expr'
+              ? 'Generar'
+              : modalMode === 'idea'
+                ? 'Encontrar conector'
+                : 'Guardar';
+        }
+      }
+
+      function showAddModalError(message) {
+        addModalErrorBox.textContent = message;
+        addModalErrorBox.classList.remove('hidden');
+      }
+
+      function clearAddModalError() {
+        addModalErrorBox.textContent = '';
+        addModalErrorBox.classList.add('hidden');
+      }
+
+      function openAddModal() {
+        clearAddModalError();
+        setAddModalLoading(false);
+        setAddModalMode(modalMode || 'expr');
+        addModal.classList.remove('hidden');
+        addModal.classList.add('flex');
+      }
+
+      function closeAddModal() {
+        if (addAbortController) {
+          const ctrl = addAbortController;
+          addAbortController = null;
+          ctrl.abort();
+          setAddModalLoading(false);
+          showToast('Cancelado');
+        }
+        addModal.classList.add('hidden');
+        addModal.classList.remove('flex');
+        clearAddModalError();
+      }
+
+      function isBackendReady() {
+        return bridgeConnected ? Boolean(agySelectedModel) : Boolean(savedApiKey && savedModel);
+      }
+
+      function ensureApiConfigured() {
+        if (bridgeConnected) {
+          if (!agySelectedModel) {
+            showToast('Selecciona un modelo');
+            openSettingsModal('model');
+            return false;
+          }
+          return true;
+        }
+        if (!savedApiKey) {
+          showToast('Configura tu API Key');
+          openSettingsModal('key');
+          return false;
+        }
+        if (!savedModel) {
+          showToast('Selecciona un modelo');
+          openSettingsModal('model');
+          return false;
+        }
+        return true;
+      }
+
+      tabExprBtn.addEventListener('click', () => setAddModalMode('expr'));
+      tabIdeaBtn.addEventListener('click', () => setAddModalMode('idea'));
+      tabManualBtn.addEventListener('click', () => setAddModalMode('manual'));
+      closeAddModalBtn.addEventListener('click', closeAddModal);
+      cancelAddModalBtn.addEventListener('click', closeAddModal);
+
+      addModal.addEventListener('click', e => {
+        if (e.target === addModal) closeAddModal();
+      });
+
+      addForm.addEventListener('submit', async e => {
+        e.preventDefault();
+        if (isAddSubmitting) return;
+        clearAddModalError();
+
+        // Modo Manual: no requiere IA ni API Key
+        if (modalMode === 'manual') {
+          const rawLabel = manualLabelInput.value.trim();
+          if (!rawLabel) {
+            showAddModalError('Escribe el nombre de la expresión.');
+            manualLabelInput.focus();
+            return;
+          }
+          const manualSyns = manualSynonymsInput.value
+            .split(/[\n,;]+/)
+            .map(s => s.trim())
+            .filter(Boolean);
+
+          registerExpression(rawLabel, manualSyns);
+          manualLabelInput.value = '';
+          manualSynonymsInput.value = '';
+          closeAddModal();
+          searchQuery = '';
+          if (searchInput) searchInput.value = '';
+          renderGrid();
+          renderDetail();
+          renderFavorites();
+          showToast('Añadido');
+          return;
+        }
+
+        // Verificar configuración (Antigravity o API Key directa) antes de enviar
+        if (!isBackendReady()) {
+          closeAddModal();
+          ensureApiConfigured();
+          return;
+        }
+
+        if (modalMode === 'expr') {
+          const rawExpr = exprInput.value.trim();
+          if (!rawExpr) {
+            showAddModalError('Escribe una expresión.');
+            return;
+          }
+
+          const duplicate = allItems.find(it => normalizeKey(it.label) === normalizeKey(rawExpr));
+          if (duplicate) {
+            selectedId = duplicate.id;
+            exprInput.value = '';
+            closeAddModal();
+            renderGrid();
+            renderDetail();
+            showToast('Ya existe');
+            return;
+          }
+
+          const controller = new AbortController();
+          addAbortController = controller;
+          setAddModalLoading(true);
+          let succeeded = false;
+          try {
+            const { expression, synonyms } = await generateByExpression(rawExpr, controller.signal);
+            registerExpression(expression, synonyms);
+            succeeded = true;
+          } catch (err) {
+            if (err && err.code === 'ABORTED') return;
+            const msg = err && err.message ? err.message : 'Error al generar';
+            showAddModalError(msg);
+            showToast(msg);
+          } finally {
+            if (addAbortController === controller) {
+              addAbortController = null;
+              setAddModalLoading(false);
+            }
+            if (succeeded) {
+              exprInput.value = '';
+              closeAddModal();
+              renderGrid();
+              renderDetail();
+              renderFavorites();
+              showToast('Añadido');
+            }
+          }
+        } else {
+          const rawIdea = ideaInput.value.trim();
+          if (!rawIdea) {
+            showAddModalError('Describe la relación lógica o matiz.');
+            return;
+          }
+
+          const controller = new AbortController();
+          addAbortController = controller;
+          setAddModalLoading(true);
+          let succeeded = false;
+          try {
+            const { expression, synonyms } = await generateByIdea(rawIdea, controller.signal);
+            registerExpression(expression, synonyms);
+            succeeded = true;
+          } catch (err) {
+            if (err && err.code === 'ABORTED') return;
+            const msg = err && err.message ? err.message : 'Error al generar';
+            showAddModalError(msg);
+            showToast(msg);
+          } finally {
+            if (addAbortController === controller) {
+              addAbortController = null;
+              setAddModalLoading(false);
+            }
+            if (succeeded) {
+              ideaInput.value = '';
+              closeAddModal();
+              renderGrid();
+              renderDetail();
+              renderFavorites();
+              showToast('Añadido');
+            }
+          }
+        }
+      });
+
+      // =====================================================================
+      // 9. MODAL DE CONFIGURACIÓN (ANTIGRAVITY LOCAL O API DIRECTA)
+      // =====================================================================
+      function normalizeModelEntry(entry) {
+        if (typeof entry === 'string') {
+          const id = normalizeModelId(entry);
+          return id ? { id, label: id } : null;
+        }
+        if (entry && typeof entry === 'object' && typeof entry.id === 'string') {
+          const id = entry.id.trim();
+          if (!id) return null;
+          const label = typeof entry.label === 'string' && entry.label.trim() ? entry.label.trim() : id;
+          return { id, label };
+        }
+        return null;
+      }
+
+      function populateModelSelect(modelsList, currentModel) {
+        const seen = new Set();
+        const entries = [];
+        for (const raw of Array.isArray(modelsList) ? modelsList : []) {
+          const norm = normalizeModelEntry(raw);
+          if (norm && !seen.has(norm.id)) {
+            seen.add(norm.id);
+            entries.push(norm);
+          }
+        }
+
+        const normalizedCurrent = bridgeConnected
+          ? String(currentModel || '').trim()
+          : normalizeModelId(currentModel);
+
+        const placeholderText =
+          entries.length > 0
+            ? 'Selecciona un modelo...'
+            : bridgeConnected
+              ? 'Cargando modelos de Antigravity...'
+              : 'Carga los modelos de tu cuenta o elige Personalizado...';
+
+        const optionsHtml = entries
+          .map(m => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.label)}</option>`)
+          .join('');
+
+        modelSelect.innerHTML =
+          `<option value="">${escapeHtml(placeholderText)}</option>` +
+          optionsHtml +
+          `<option value="${CUSTOM_MODEL_OPTION}">Personalizado...</option>`;
+
+        const hasCurrent = entries.some(m => m.id === normalizedCurrent);
+
+        if (!normalizedCurrent) {
+          modelSelect.value = '';
+          customModelContainer.classList.add('hidden');
+          customModelInput.value = '';
+        } else if (hasCurrent) {
+          modelSelect.value = normalizedCurrent;
+          customModelContainer.classList.add('hidden');
+          customModelInput.value = '';
+        } else {
+          modelSelect.value = CUSTOM_MODEL_OPTION;
+          customModelContainer.classList.remove('hidden');
+          customModelInput.value = normalizedCurrent;
+        }
+      }
+
+      function showSettingsFeedback(message, isError) {
+        settingsFeedbackBox.textContent = message;
+        settingsFeedbackBox.classList.remove(
+          'hidden',
+          'text-rose-700',
+          'bg-rose-50',
+          'border',
+          'border-rose-200',
+          'text-emerald-800',
+          'bg-emerald-50',
+          'border-emerald-200'
+        );
+        if (isError) {
+          settingsFeedbackBox.classList.add('text-rose-700', 'bg-rose-50', 'border', 'border-rose-200');
+        } else {
+          settingsFeedbackBox.classList.add('text-emerald-800', 'bg-emerald-50', 'border', 'border-emerald-200');
+        }
+      }
+
+      function clearSettingsFeedback() {
+        settingsFeedbackBox.textContent = '';
+        settingsFeedbackBox.classList.add('hidden');
+      }
+
+      async function loadBridgeModels({ refresh = false, isAuto = false } = {}) {
+        if (modelsAbortController) {
+          modelsAbortController.abort();
+        }
+        const controller = new AbortController();
+        modelsAbortController = controller;
+
+        if (!isAuto) clearSettingsFeedback();
+        isLoadingModels = true;
+        loadAccountModelsBtn.disabled = true;
+        loadModelsSpinner.classList.remove('hidden');
+
+        try {
+          const fetched = await fetchBridgeModels(refresh, controller.signal);
+          if (modelsAbortController !== controller) return;
+
+          if (fetched.length === 0) {
+            showSettingsFeedback('No se encontraron modelos en Antigravity.', true);
+            return;
+          }
+
+          agyAvailableModels = fetched;
+          saveJSON(AGY_MODELS_CACHE_STORAGE, agyAvailableModels);
+
+          const activeChoice =
+            modelSelect.value === CUSTOM_MODEL_OPTION
+              ? customModelInput.value.trim()
+              : modelSelect.value.trim();
+
+          const preserved =
+            activeChoice && fetched.some(m => m.id === activeChoice) ? activeChoice : '';
+          populateModelSelect(agyAvailableModels, preserved);
+
+          if (preserved) {
+            showSettingsFeedback(`${fetched.length} modelos de Antigravity disponibles.`, false);
+          } else {
+            showSettingsFeedback(`${fetched.length} modelos cargados. Selecciona uno.`, false);
+          }
+        } catch (err) {
+          if (err && err.code === 'ABORTED') return;
+          const msg = err && err.message ? err.message : 'Error al cargar modelos de Antigravity';
+          showSettingsFeedback(msg, true);
+          if (!isAuto) showToast(msg);
+        } finally {
+          if (modelsAbortController === controller) {
+            modelsAbortController = null;
+            isLoadingModels = false;
+            loadAccountModelsBtn.disabled = false;
+            loadModelsSpinner.classList.add('hidden');
+          }
+        }
+      }
+
+      async function loadModelsForKey(rawKey, { isAuto = false } = {}) {
+        if (bridgeConnected) {
+          return loadBridgeModels({ refresh: !isAuto, isAuto });
+        }
+        if (autoLoadModelsTimer) {
+          clearTimeout(autoLoadModelsTimer);
+          autoLoadModelsTimer = null;
+        }
+        const keyToUse = sanitizeApiKey(rawKey || apiKeyInput.value || savedApiKey);
+        if (!keyToUse) {
+          if (!isAuto) showSettingsFeedback('Ingresa una API Key.', true);
+          return;
+        }
+
+        if (modelsAbortController) {
+          modelsAbortController.abort();
+        }
+        const controller = new AbortController();
+        modelsAbortController = controller;
+
+        if (!isAuto) clearSettingsFeedback();
+        isLoadingModels = true;
+        loadAccountModelsBtn.disabled = true;
+        loadModelsSpinner.classList.remove('hidden');
+
+        try {
+          const fetched = await fetchAccountModels(keyToUse, controller.signal);
+          if (modelsAbortController !== controller) return;
+
+          lastFetchedModelsKey = keyToUse;
+
+          if (fetched.length === 0) {
+            showSettingsFeedback('No se encontraron modelos compatibles.', true);
+            return;
+          }
+
+          availableModels = fetched;
+          saveJSON(MODELS_CACHE_STORAGE, availableModels);
+
+          const activeChoice =
+            modelSelect.value === CUSTOM_MODEL_OPTION
+              ? normalizeModelId(customModelInput.value)
+              : normalizeModelId(modelSelect.value);
+
+          const preserved = activeChoice && fetched.includes(activeChoice) ? activeChoice : '';
+          populateModelSelect(availableModels, preserved);
+
+          if (preserved) {
+            showSettingsFeedback(`${fetched.length} modelos cargados.`, false);
+          } else {
+            showSettingsFeedback(`${fetched.length} modelos cargados. Selecciona uno.`, false);
+          }
+        } catch (err) {
+          if (err && err.code === 'ABORTED') return;
+          const msg = err && err.message ? err.message : 'Error al cargar modelos';
+          showSettingsFeedback(msg, true);
+          if (!isAuto) showToast(msg);
+        } finally {
+          if (modelsAbortController === controller) {
+            modelsAbortController = null;
+            isLoadingModels = false;
+            loadAccountModelsBtn.disabled = false;
+            loadModelsSpinner.classList.add('hidden');
+          }
+        }
+      }
+
+      function openSettingsModal(focusTarget = 'key') {
+        clearSettingsFeedback();
+
+        if (bridgeConnected) {
+          settingsModalTitle.textContent = 'Antigravity';
+          apiKeyFieldGroup.classList.add('hidden');
+          deleteKeyBtn.classList.add('hidden');
+          loadAccountModelsLabel.textContent = 'Actualizar modelos';
+          customModelInput.placeholder = 'Ej.: gemini-3.8-flash-low';
+          populateModelSelect(agyAvailableModels, agySelectedModel);
+
+          settingsModal.classList.remove('hidden');
+          settingsModal.classList.add('flex');
+          setTimeout(() => modelSelect.focus(), 20);
+
+          if (agyAvailableModels.length === 0) {
+            loadBridgeModels({ refresh: false, isAuto: true });
+          }
+          return;
+        }
+
+        settingsModalTitle.textContent = 'API de Gemini';
+        apiKeyFieldGroup.classList.remove('hidden');
+        loadAccountModelsLabel.textContent = 'Cargar modelos de mi cuenta';
+        customModelInput.placeholder = 'Ej.: gemini-2.5-flash';
+
+        apiKeyInput.type = 'password';
+        eyeOpenIcon.classList.remove('hidden');
+        eyeClosedIcon.classList.add('hidden');
+
+        apiKeyInput.value = savedApiKey;
+        populateModelSelect(availableModels, savedModel);
+        deleteKeyBtn.classList.toggle('hidden', !savedApiKey);
+
+        settingsModal.classList.remove('hidden');
+        settingsModal.classList.add('flex');
+
+        setTimeout(() => {
+          if (focusTarget === 'model') {
+            modelSelect.focus();
+          } else {
+            apiKeyInput.focus();
+          }
+        }, 20);
+
+        // Si ya hay API Key pero aún no se cargaron modelos de la cuenta, consultarlos automáticamente
+        if (savedApiKey && availableModels.length === 0) {
+          loadModelsForKey(savedApiKey, { isAuto: true });
+        }
+      }
+
+      function closeSettingsModal() {
+        if (autoLoadModelsTimer) {
+          clearTimeout(autoLoadModelsTimer);
+          autoLoadModelsTimer = null;
+        }
+        if (modelsAbortController) {
+          const ctrl = modelsAbortController;
+          modelsAbortController = null;
+          ctrl.abort();
+          isLoadingModels = false;
+          loadAccountModelsBtn.disabled = false;
+          loadModelsSpinner.classList.add('hidden');
+        }
+        settingsModal.classList.add('hidden');
+        settingsModal.classList.remove('flex');
+        clearSettingsFeedback();
+      }
+
+      openSettingsBtn.addEventListener('click', () => openSettingsModal(bridgeConnected ? 'model' : 'key'));
+      closeSettingsBtn.addEventListener('click', closeSettingsModal);
+      cancelSettingsBtn.addEventListener('click', closeSettingsModal);
+
+      settingsModal.addEventListener('click', e => {
+        if (e.target === settingsModal) closeSettingsModal();
+      });
+
+      // Mostrar / ocultar API Key
+      toggleKeyVisBtn.addEventListener('click', () => {
+        const isPassword = apiKeyInput.type === 'password';
+        apiKeyInput.type = isPassword ? 'text' : 'password';
+        eyeOpenIcon.classList.toggle('hidden', isPassword);
+        eyeClosedIcon.classList.toggle('hidden', !isPassword);
+      });
+
+      // Al pegar o ingresar una API Key válida, cargar los modelos reales de la cuenta automáticamente
+      apiKeyInput.addEventListener('input', () => {
+        if (bridgeConnected) return;
+        if (autoLoadModelsTimer) clearTimeout(autoLoadModelsTimer);
+        const candidateKey = sanitizeApiKey(apiKeyInput.value);
+        if (candidateKey.length < 30 || candidateKey === lastFetchedModelsKey) return;
+
+        autoLoadModelsTimer = setTimeout(() => {
+          autoLoadModelsTimer = null;
+          const latestKey = sanitizeApiKey(apiKeyInput.value);
+          if (
+            !settingsModal.classList.contains('hidden') &&
+            latestKey.length >= 30 &&
+            latestKey !== lastFetchedModelsKey
+          ) {
+            loadModelsForKey(latestKey, { isAuto: true });
+          }
+        }, 550);
+      });
+
+      // Mostrar input personalizado si se selecciona "Personalizado..."
+      modelSelect.addEventListener('change', () => {
+        clearSettingsFeedback();
+        if (modelSelect.value === CUSTOM_MODEL_OPTION) {
+          customModelContainer.classList.remove('hidden');
+          setTimeout(() => customModelInput.focus(), 20);
+        } else {
+          customModelContainer.classList.add('hidden');
+        }
+      });
+
+      // Cargar modelos reales disponibles (Antigravity o cuenta de Gemini)
+      loadAccountModelsBtn.addEventListener('click', () => {
+        if (bridgeConnected) {
+          loadBridgeModels({ refresh: true, isAuto: false });
+        } else {
+          loadModelsForKey(apiKeyInput.value, { isAuto: false });
+        }
+      });
+
+      // Guardar configuración
+      settingsForm.addEventListener('submit', e => {
+        e.preventDefault();
+        clearSettingsFeedback();
+
+        if (bridgeConnected) {
+          let chosen = modelSelect.value;
+          if (chosen === CUSTOM_MODEL_OPTION) {
+            chosen = customModelInput.value.trim();
+            if (!chosen) {
+              showSettingsFeedback('Escribe un ID de modelo válido.', true);
+              customModelInput.focus();
+              return;
+            }
+          } else {
+            chosen = String(chosen || '').trim();
+          }
+
+          if (!chosen) {
+            showSettingsFeedback('Selecciona un modelo antes de guardar.', true);
+            modelSelect.focus();
+            return;
+          }
+
+          agySelectedModel = chosen;
+          saveString(AGY_MODEL_STORAGE, agySelectedModel);
+          updateApiStatusIndicator();
+          warmupAntigravityWorker(agySelectedModel);
+
+          closeSettingsModal();
+          showToast('Modelo guardado');
+          return;
+        }
+
+        const keyVal = sanitizeApiKey(apiKeyInput.value);
+        let chosenModel = modelSelect.value;
+
+        if (chosenModel === CUSTOM_MODEL_OPTION) {
+          chosenModel = normalizeModelId(customModelInput.value);
+          if (!chosenModel) {
+            showSettingsFeedback('Escribe un ID de modelo válido.', true);
+            customModelInput.focus();
+            return;
+          }
+        } else {
+          chosenModel = normalizeModelId(chosenModel);
+        }
+
+        if (keyVal && !chosenModel) {
+          showSettingsFeedback('Selecciona un modelo antes de guardar.', true);
+          modelSelect.focus();
+          return;
+        }
+
+        savedApiKey = keyVal;
+        savedModel = keyVal ? chosenModel : '';
+        saveString(API_KEY_STORAGE, savedApiKey);
+        saveString(MODEL_STORAGE, savedModel);
+        updateApiStatusIndicator();
+
+        closeSettingsModal();
+        showToast('Configuración guardada');
+      });
+
+      // Eliminar clave guardada
+      deleteKeyBtn.addEventListener('click', () => {
+        if (autoLoadModelsTimer) {
+          clearTimeout(autoLoadModelsTimer);
+          autoLoadModelsTimer = null;
+        }
+        if (modelsAbortController) {
+          const ctrl = modelsAbortController;
+          modelsAbortController = null;
+          ctrl.abort();
+          isLoadingModels = false;
+          loadAccountModelsBtn.disabled = false;
+          loadModelsSpinner.classList.add('hidden');
+        }
+        savedApiKey = '';
+        savedModel = '';
+        availableModels = [];
+        lastFetchedModelsKey = '';
+        apiKeyInput.value = '';
+        saveString(API_KEY_STORAGE, '');
+        saveString(MODEL_STORAGE, '');
+        saveJSON(MODELS_CACHE_STORAGE, []);
+        populateModelSelect([], '');
+        updateApiStatusIndicator();
+        deleteKeyBtn.classList.add('hidden');
+        clearSettingsFeedback();
+        showToast('Clave eliminada');
+      });
+
+      // =====================================================================
+      // 10. EVENTOS GLOBALES E INICIALIZACIÓN
+      // =====================================================================
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          if (!settingsModal.classList.contains('hidden')) {
+            closeSettingsModal();
+          } else if (!addModal.classList.contains('hidden')) {
+            closeAddModal();
+          } else if (editingSynonymIndex !== null) {
+            editingSynonymIndex = null;
+            renderDetail();
+          } else if (isEditingLabel) {
+            isEditingLabel = false;
+            confirmDeleteCustom = false;
+            renderDetail();
+          }
+        }
+      });
+
+      headerFavBtn.addEventListener('click', () => {
+        if (favorites.length === 0) {
+          forceShowFavorites = !forceShowFavorites;
+          renderFavorites();
+        }
+        if (!favoritesSection.classList.contains('hidden')) {
+          favoritesSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+
+      if (searchInput) {
+        searchInput.addEventListener('input', () => {
+          searchQuery = searchInput.value;
+          renderGrid();
+          renderDetail();
+        });
+      }
+
+      if (clearSearchBtn) {
+        clearSearchBtn.addEventListener('click', () => {
+          searchQuery = '';
+          if (searchInput) {
+            searchInput.value = '';
+            searchInput.focus();
+          }
+          renderGrid();
+          renderDetail();
+        });
+      }
+
+      if (restorePresetsBtn) {
+        restorePresetsBtn.addEventListener('click', () => {
+          const restored = restoreDeletedPresets();
+          if (restored > 0) {
+            renderGrid();
+            renderDetail();
+            showToast(restored === 1 ? '1 expresión restaurada' : `${restored} expresiones restauradas`);
+          }
+        });
+      }
+
+      if (exportDataBtn) {
+        exportDataBtn.addEventListener('click', () => {
+          try {
+            const snapshot = buildExportSnapshot();
+            const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'diccionario-respaldo.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast('Respaldo exportado');
+          } catch (err) {
+            showSettingsFeedback('No se pudo exportar el respaldo.', true);
+          }
+        });
+      }
+
+      if (importDataBtn && importDataInput) {
+        importDataBtn.addEventListener('click', () => {
+          importDataInput.value = '';
+          importDataInput.click();
+        });
+        importDataInput.addEventListener('change', async () => {
+          const file = importDataInput.files && importDataInput.files[0];
+          if (!file) return;
+          try {
+            const text = await file.text();
+            const parsed = JSON.parse(text);
+            applyImportedSnapshot(parsed);
+            showSettingsFeedback('Respaldo importado correctamente.', false);
+            showToast('Respaldo importado');
+          } catch (err) {
+            const msg = err && err.message ? err.message : 'Archivo JSON inválido';
+            showSettingsFeedback(msg, true);
+          }
+        });
+      }
+
+      if (pinGateOfflineBtn) {
+        pinGateOfflineBtn.addEventListener('click', () => {
+          closePinGateModal();
+          showToast('Modo offline local');
+        });
+      }
+
+      if (pinGateForm) {
+        pinGateForm.addEventListener('submit', async e => {
+          e.preventDefault();
+          const pin = pinGateInput ? pinGateInput.value.trim() : '';
+          if (!pin) return;
+          if (pinGateSubmitBtn) pinGateSubmitBtn.disabled = true;
+          if (pinGateError) pinGateError.classList.add('hidden');
+
+          try {
+            const resp = await fetchWithTimeout(
+              '/api/auth',
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ pin })
+              },
+              8000,
+              null
+            );
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok) {
+              throw new Error(data?.error || 'Clave incorrecta');
+            }
+            closePinGateModal();
+            showToast('Conectado');
+            await initAntigravityBridge();
+          } catch (err) {
+            if (pinGateError) {
+              pinGateError.textContent = err && err.message ? err.message : 'Clave incorrecta';
+              pinGateError.classList.remove('hidden');
+            }
+          } finally {
+            if (pinGateSubmitBtn) pinGateSubmitBtn.disabled = false;
+          }
+        });
+      }
+
+      if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+        window.addEventListener('online', () => {
+          if (bridgeConnected && pendingDiskSync) {
+            pushStateToDisk();
+          } else if (!bridgeConnected) {
+            initAntigravityBridge();
+          }
+        });
+      }
+
+      function registerServiceWorker() {
+        if (
+          typeof navigator === 'undefined' ||
+          !('serviceWorker' in navigator) ||
+          typeof location === 'undefined'
+        ) {
+          return;
+        }
+        const isSecureOrigin =
+          location.protocol === 'https:' ||
+          location.hostname === '127.0.0.1' ||
+          location.hostname === 'localhost';
+        if (!isSecureOrigin) return;
+
+        navigator.serviceWorker.register('./sw.js').catch(() => {
+          // Registro silencioso si el navegador restringe SW
+        });
+      }
+
+      applyEmbeddedSeedIfNeeded();
+      updateApiStatusIndicator();
+      renderGrid();
+      renderDetail();
+      renderFavorites();
+      initAntigravityBridge();
+      registerServiceWorker();
+    })();
+  </script>
+</body>
+</html>

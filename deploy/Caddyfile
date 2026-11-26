@@ -1,0 +1,6 @@
+# Reemplaza diccionario.tudominio.com por tu dominio o subdominio real.
+# Caddy emite y renueva automáticamente el certificado HTTPS (Let's Encrypt).
+diccionario.tudominio.com {
+  encode zstd gzip
+  reverse_proxy 127.0.0.1:8765
+}

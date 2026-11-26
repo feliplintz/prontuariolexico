@@ -1,0 +1,19 @@
+[Unit]
+Description=Diccionario - Puente local 24/7 con Antigravity (agy)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/diccionario
+Environment=HOST=127.0.0.1
+Environment=PORT=8765
+# Define una clave personal fuerte antes de exponer a internet:
+Environment=DICCIONARIO_PIN=CAMBIA_ESTE_PIN
+Environment=DICCIONARIO_DATA_FILE=/opt/diccionario/diccionario-data.json
+ExecStart=/usr/bin/env node /opt/diccionario/diccionario-server.mjs
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,333 @@
+{
+  "version": 1,
+  "updatedAt": "2026-11-26T06:41:56.878Z",
+  "customItems": [
+    {
+      "id": "custom-1795662691400-40c5",
+      "label": "Consiste en",
+      "synonyms": [
+        "Se define como",
+        "Esto es",
+        "A saber",
+        "Comprende",
+        "Se entiende por",
+        "Equivale a",
+        "Constituye",
+        "Se configura como",
+        "Estriba en",
+        "Radica en",
+        "Reside en",
+        "Se traduce en",
+        "Se concreta en",
+        "Se cifra en",
+        "Se materializa en",
+        "Importa",
+        "Supone"
+      ]
+    },
+    {
+      "id": "custom-1795666886982-6a11",
+      "label": "Comprende",
+      "synonyms": [
+        "Incluye",
+        "Abarca",
+        "Contiene",
+        "Importa",
+        "Engloba",
+        "Alcanza",
+        "Comporta",
+        "Implica",
+        "Supone",
+        "Se extiende a"
+      ]
+    },
+    {
+      "id": "custom-1795667236104-7l5v",
+      "label": "Sostiene",
+      "synonyms": [
+        "Afirma",
+        "Postula",
+        "Asevera",
+        "Plantea",
+        "Propugna",
+        "Alega",
+        "Aduce",
+        "Sustenta",
+        "Manifiesta",
+        "Defiende"
+      ]
+    },
+    {
+      "id": "custom-1795667293133-irbb",
+      "label": "Distinguir",
+      "synonyms": [
+        "Diferenciar",
+        "Discernir",
+        "Deslindar",
+        "Delimitar",
+        "Separar",
+        "Discriminar",
+        "Apartar",
+        "Segregar",
+        "Individualizar",
+        "Contrastar"
+      ]
+    },
+    {
+      "id": "custom-1795667799195-n8a9",
+      "label": "Por el cual",
+      "synonyms": [
+        "Por el que",
+        "Mediante el cual",
+        "En virtud del cual",
+        "Por medio del cual",
+        "A través del cual",
+        "Merced al cual",
+        "Por cuya virtud",
+        "Por cuyo mérito",
+        "Por cuyo conducto",
+        "Por que",
+        "En cuya virtud",
+        "Mediante el que",
+        "Por razón del cual",
+        "Por fuerza del cual",
+        "Por intermedio del cual",
+        "Por obra del cual"
+      ]
+    },
+    {
+      "id": "custom-1795668247213-4rcg",
+      "label": "De acuerdo a",
+      "synonyms": [
+        "Conforme a",
+        "De conformidad con",
+        "De acuerdo con",
+        "Con arreglo a",
+        "Según",
+        "A tenor de",
+        "Con sujeción a",
+        "En consonancia con",
+        "En armonía con",
+        "En observancia de"
+      ]
+    },
+    {
+      "id": "custom-1795668403712-vw8j",
+      "label": "En virtud de",
+      "synonyms": [
+        "En mérito de",
+        "En razón de",
+        "Al amparo de",
+        "Con arreglo a",
+        "De conformidad con",
+        "Por imperio de",
+        "En fuerza de",
+        "Por efecto de",
+        "Con fundamento en",
+        "A tenor de"
+      ]
+    },
+    {
+      "id": "custom-1795668913977-5ur9",
+      "label": "En primer término",
+      "synonyms": [
+        "En primer lugar",
+        "Primeramente",
+        "Ante todo",
+        "Preliminarmente",
+        "De manera preliminar",
+        "Como punto de partida",
+        "Inicialmente",
+        "En primera instancia",
+        "Por de pronto",
+        "En primer orden"
+      ]
+    },
+    {
+      "id": "custom-1795672619367-qsk5",
+      "label": "Dicho de otra manera",
+      "synonyms": [
+        "Dicho de otro modo",
+        "En otros términos",
+        "En otras palabras",
+        "Vale decir",
+        "Es decir",
+        "Esto es",
+        "O lo que es lo mismo",
+        "Expresado de otro modo",
+        "Expresado en otros términos"
+      ]
+    },
+    {
+      "id": "custom-1795672800544-2c8w",
+      "label": "Obedecer",
+      "synonyms": [
+        "Acatar",
+        "Observar",
+        "Respetar",
+        "Atender",
+        "Cumplir",
+        "Seguir",
+        "Ajustarse a",
+        "Ceñirse a",
+        "Sujetarse a",
+        "Conformarse a",
+        "Atemperarse a",
+        "Atenerse a",
+        "Someterse a",
+        "Regirse por",
+        "Adecuarse a",
+        "Dar cumplimiento a"
+      ]
+    },
+    {
+      "id": "custom-1795675267404-gvks",
+      "label": "Para estos efectos",
+      "synonyms": [
+        "Al efecto",
+        "A tales efectos",
+        "A tal efecto",
+        "Para tales fines",
+        "A este respecto",
+        "Al respecto",
+        "Sobre el particular",
+        "En tal sentido",
+        "A tal fin"
+      ]
+    }
+  ],
+  "presetOverrides": {
+    "consiste": {
+      "extraSynonyms": [
+        "estriba en",
+        "reside en",
+        "se concreta en",
+        "se cifra en",
+        "se compone de",
+        "se contrae a"
+      ]
+    },
+    "es": {
+      "synonymsList": [
+        "reviste el carácter de",
+        "reviste naturaleza de",
+        "constituye",
+        "configura",
+        "ostenta la condición de",
+        "tiene la calidad de",
+        "supone",
+        "importa",
+        "representa",
+        "comporta",
+        "entraña",
+        "implica",
+        "equivale a",
+        "tiene el carácter de",
+        "asume la condición de",
+        "conforma",
+        "integra",
+        "significa",
+        "se erige en",
+        "se configura como",
+        "posee naturaleza de"
+      ]
+    },
+    "se-define": {
+      "synonymsList": [
+        "se conceptualiza como",
+        "se caracteriza por",
+        "se entiende por",
+        "se delimita como",
+        "se tipifica como",
+        "queda configurado como",
+        "se concibe como",
+        "se precisa como",
+        "se determina como",
+        "se califica como",
+        "se describe como",
+        "se formula como"
+      ]
+    }
+  },
+  "favorites": [
+    {
+      "expressionId": "custom-1795675267404-gvks",
+      "expressionLabel": "Para estos efectos",
+      "term": "En tal sentido",
+      "savedAt": 1795675316621
+    },
+    {
+      "expressionId": "custom-1795675267404-gvks",
+      "expressionLabel": "Para estos efectos",
+      "term": "Sobre el particular",
+      "savedAt": 1795675314302
+    },
+    {
+      "expressionId": "es",
+      "expressionLabel": "Es",
+      "term": "conforma",
+      "savedAt": 1795674003517
+    },
+    {
+      "expressionId": "es",
+      "expressionLabel": "Es",
+      "term": "configura",
+      "savedAt": 1795673981149
+    },
+    {
+      "expressionId": "es",
+      "expressionLabel": "Es",
+      "term": "representa",
+      "savedAt": 1795673972015
+    },
+    {
+      "expressionId": "es",
+      "expressionLabel": "Es",
+      "term": "importa",
+      "savedAt": 1795673971087
+    },
+    {
+      "expressionId": "custom-1795672800544-2c8w",
+      "expressionLabel": "Obedecer",
+      "term": "Ajustarse a",
+      "savedAt": 1795672818901
+    },
+    {
+      "expressionId": "custom-1795672800544-2c8w",
+      "expressionLabel": "Obedecer",
+      "term": "Ceñirse a",
+      "savedAt": 1795672817115
+    },
+    {
+      "expressionId": "custom-1795667799195-n8a9",
+      "expressionLabel": "Por el cual",
+      "term": "Por obra del cual",
+      "savedAt": 1795672558797
+    },
+    {
+      "expressionId": "custom-1795667799195-n8a9",
+      "expressionLabel": "Por el cual",
+      "term": "Por intermedio del cual",
+      "savedAt": 1795672555012
+    },
+    {
+      "expressionId": "custom-1795667799195-n8a9",
+      "expressionLabel": "Por el cual",
+      "term": "En cuya virtud",
+      "savedAt": 1795672544283
+    },
+    {
+      "expressionId": "custom-1795667799195-n8a9",
+      "expressionLabel": "Por el cual",
+      "term": "Por cuyo mérito",
+      "savedAt": 1795672541494
+    },
+    {
+      "expressionId": "se-entiende",
+      "expressionLabel": "Se entiende",
+      "term": "se circunscribe a",
+      "savedAt": 1795671755046
+    }
+  ],
+  "selectedModel": "gemini-4-hydrogen-medium"
+}
