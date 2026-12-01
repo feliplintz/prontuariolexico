@@ -1,0 +1,9 @@
+{
+  "install": "node --check diccionario-server.mjs && node --check build-static.mjs && node build-static.mjs",
+  "terminals": [
+    {
+      "name": "Diccionario Server",
+      "command": "node diccionario-server.mjs"
+    }
+  ]
+}
