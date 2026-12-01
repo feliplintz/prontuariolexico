@@ -17,7 +17,7 @@
   <!-- Tipografías editoriales opcionales (con respaldo nativo Georgia / system-ui offline) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="preconnect" href="https://generativelanguage.googleapis.com" crossorigin />
+  <link rel="preconnect" href="https://api.deepseek.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,600;6..72,700&display=swap" rel="stylesheet" />
 
   <!-- Estilos locales compilados (funciona 100 % offline sin CDN) -->
@@ -86,6 +86,106 @@
     .spin-icon {
       animation: spinIcon 0.75s linear infinite;
     }
+
+    /* Escenario central enfocado para los sinónimos de la expresión activa */
+    .detail-stage {
+      position: relative;
+      background: linear-gradient(180deg, #FFFFFF 0%, #FDFBF7 100%);
+      border: 1px solid rgba(27, 42, 74, 0.15);
+      border-top: 3px solid #1B2A4A;
+      border-radius: 1.25rem;
+      box-shadow:
+        0 14px 36px -18px rgba(27, 42, 74, 0.22),
+        0 2px 8px -2px rgba(27, 42, 74, 0.06);
+      padding: 1.5rem 1.25rem 1.65rem;
+      transition: box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+
+    @media (min-width: 640px) {
+      .detail-stage {
+        padding: 2rem 2.25rem 2.1rem;
+      }
+    }
+
+    @keyframes spotlightPulse {
+      0% {
+        box-shadow:
+          0 0 0 0 rgba(27, 42, 74, 0.22),
+          0 14px 36px -18px rgba(27, 42, 74, 0.22);
+      }
+      60% {
+        box-shadow:
+          0 0 0 5px rgba(27, 42, 74, 0.08),
+          0 16px 40px -16px rgba(27, 42, 74, 0.26);
+      }
+      100% {
+        box-shadow:
+          0 14px 36px -18px rgba(27, 42, 74, 0.22),
+          0 2px 8px -2px rgba(27, 42, 74, 0.06);
+      }
+    }
+
+    .detail-stage.is-spotlight {
+      animation: spotlightPulse 0.48s ease-out;
+    }
+
+    .detail-stage-title {
+      font-size: 1.65rem;
+      line-height: 1.2;
+      letter-spacing: -0.015em;
+    }
+
+    @media (min-width: 640px) {
+      .detail-stage-title {
+        font-size: 2.15rem;
+      }
+    }
+
+    .syn-stage-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 0.65rem;
+      max-width: 48rem;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .syn-chip-hero {
+      font-size: 0.98rem;
+      line-height: 1.35;
+      padding: 0.62rem 1.15rem;
+      min-height: 44px;
+      border-radius: 0.875rem;
+      font-weight: 500;
+      box-shadow: 0 1px 3px rgba(27, 42, 74, 0.07);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    @media (min-width: 640px) {
+      .syn-chip-hero {
+        font-size: 1.05rem;
+        padding: 0.68rem 1.28rem;
+      }
+    }
+
+    .syn-chip-hero:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 18px -8px rgba(27, 42, 74, 0.32);
+    }
+
+    .syn-chip-hero:active {
+      transform: translateY(0);
+    }
+
+    .expr-index-header {
+      font-size: 0.7rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      font-weight: 600;
+      color: #6B7280;
+    }
   </style>
 </head>
 <body class="min-h-screen bg-ivory text-ink selection:bg-navy/15 selection:text-navy">
@@ -115,12 +215,12 @@
           <span id="headerFavCount">0</span>
         </button>
 
-        <!-- Botón discreto de configuración de API de Gemini -->
+        <!-- Botón discreto de configuración de API de DeepSeek -->
         <button
           type="button"
           id="openSettingsBtn"
-          aria-label="Configuración de API"
-          title="Configuración de API"
+          aria-label="Configuración de API de DeepSeek"
+          title="Configuración de API de DeepSeek"
           class="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface hover:bg-navy-soft border border-hairline hover:border-navy/40 text-muted hover:text-navy transition-colors cursor-pointer"
         >
           <svg class="icon-svg" width="18" height="18" style="width:18px;height:18px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -137,62 +237,67 @@
     </header>
 
     <!-- =================================================================== -->
-    <!-- 2. BUSCADOR + CUADRÍCULA DE EXPRESIONES + BOTÓN "+ AÑADIR"          -->
+    <!-- 2. BUSCADOR RÁPIDO                                                  -->
     <!-- =================================================================== -->
-    <section aria-label="Expresiones" class="space-y-3">
-      <!-- Buscador discreto por expresión o sinónimo -->
-      <div class="relative flex items-center">
-        <svg class="icon-svg pointer-events-none absolute left-3.5 text-muted/75" width="15" height="15" style="width:15px;height:15px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="8" />
-          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+    <div class="relative flex items-center">
+      <svg class="icon-svg pointer-events-none absolute left-3.5 text-muted/75" width="15" height="15" style="width:15px;height:15px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="8" />
+        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+      </svg>
+      <input
+        type="text"
+        id="searchInput"
+        autocomplete="off"
+        placeholder="Buscar expresión o sinónimo..."
+        aria-label="Buscar expresión o sinónimo"
+        class="w-full pl-9 pr-9 py-2 rounded-xl bg-surface border border-hairline text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-navy/15 focus:border-navy/50 transition-all"
+      />
+      <button
+        type="button"
+        id="clearSearchBtn"
+        aria-label="Limpiar búsqueda"
+        class="hidden absolute right-2 p-1.5 rounded-lg text-muted hover:text-ink hover:bg-ivory transition-colors cursor-pointer"
+      >
+        <svg class="icon-svg" width="14" height="14" style="width:14px;height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
         </svg>
-        <input
-          type="text"
-          id="searchInput"
-          autocomplete="off"
-          placeholder="Buscar expresión o sinónimo..."
-          aria-label="Buscar expresión o sinónimo"
-          class="w-full pl-9 pr-9 py-2 rounded-xl bg-surface border border-hairline text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-navy/15 focus:border-navy/50 transition-all"
-        />
-        <button
-          type="button"
-          id="clearSearchBtn"
-          aria-label="Limpiar búsqueda"
-          class="hidden absolute right-2 p-1.5 rounded-lg text-muted hover:text-ink hover:bg-ivory transition-colors cursor-pointer"
-        >
-          <svg class="icon-svg" width="14" height="14" style="width:14px;height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
-        </button>
+      </button>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 3. ESCENARIO CENTRAL: SINÓNIMOS DE LA EXPRESIÓN SELECCIONADA        -->
+    <!-- =================================================================== -->
+    <section
+      id="detailPanel"
+      aria-live="polite"
+      class="detail-stage"
+    ></section>
+
+    <!-- =================================================================== -->
+    <!-- 4. ÍNDICE DE EXPRESIONES + BOTÓN "+ AÑADIR"                         -->
+    <!-- =================================================================== -->
+    <section aria-label="Expresiones" class="space-y-2.5 pt-1">
+      <div class="flex items-center justify-between gap-2 px-0.5">
+        <span class="expr-index-header">Expresiones</span>
+        <!-- Barra discreta para restaurar precargadas si el usuario borró alguna -->
+        <div id="restorePresetsBar" class="hidden flex items-center justify-end">
+          <button
+            type="button"
+            id="restorePresetsBtn"
+            class="text-xs font-medium text-muted hover:text-navy transition-colors cursor-pointer px-2 py-1 rounded-lg hover:bg-navy-soft/60"
+          ></button>
+        </div>
       </div>
 
       <div
         id="buttonsGrid"
         class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-2.5"
       ></div>
-
-      <!-- Barra discreta para restaurar precargadas si el usuario borró alguna -->
-      <div id="restorePresetsBar" class="hidden flex items-center justify-end">
-        <button
-          type="button"
-          id="restorePresetsBtn"
-          class="text-xs font-medium text-muted hover:text-navy transition-colors cursor-pointer px-2 py-1 rounded-lg hover:bg-navy-soft/60"
-        ></button>
-      </div>
     </section>
 
     <!-- =================================================================== -->
-    <!-- 3. PANEL DE RESULTADO DE LA EXPRESIÓN SELECCIONADA                  -->
-    <!-- =================================================================== -->
-    <section
-      id="detailPanel"
-      aria-live="polite"
-      class="bg-surface border border-hairline rounded-2xl p-4 sm:p-6 shadow-[0_1px_10px_-4px_rgba(27,42,74,0.06)]"
-    ></section>
-
-    <!-- =================================================================== -->
-    <!-- 4. SECCIÓN DE FAVORITOS                                             -->
+    <!-- 5. SECCIÓN DE FAVORITOS                                             -->
     <!-- =================================================================== -->
     <section
       id="favoritesSection"
@@ -330,7 +435,7 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL CONFIGURACIÓN DE API DE GEMINI Y SELECTOR DE MODELOS            -->
+  <!-- MODAL CONFIGURACIÓN DE API DE DEEPSEEK Y SELECTOR DE MODELOS          -->
   <!-- ===================================================================== -->
   <div
     id="settingsModal"
@@ -343,7 +448,7 @@
       <!-- Encabezado del modal -->
       <div class="flex items-center justify-between gap-3 pb-2 border-b border-hairline/80">
         <h2 id="settingsModalTitle" class="font-editorial text-xl font-bold text-ink">
-          API de Gemini
+          API de DeepSeek
         </h2>
         <button
           type="button"
@@ -362,7 +467,7 @@
         <!-- Campo API Key (oculto automáticamente cuando corre con puente local Antigravity) -->
         <div id="apiKeyFieldGroup" class="space-y-1.5">
           <label for="apiKeyInput" class="block text-xs font-semibold uppercase tracking-wider text-muted">
-            API Key de Gemini
+            API Key de DeepSeek
           </label>
           <div class="relative flex items-center">
             <input
@@ -370,7 +475,7 @@
               id="apiKeyInput"
               autocomplete="off"
               spellcheck="false"
-              placeholder="AIza..."
+              placeholder="sk-..."
               class="w-full pl-3.5 pr-11 py-2.5 rounded-xl bg-ivory border border-hairline text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-navy/20 focus:border-navy transition-all"
             />
             <button
@@ -425,7 +530,7 @@
               id="customModelInput"
               autocomplete="off"
               spellcheck="false"
-              placeholder="Ej.: gemini-2.5-flash"
+              placeholder="Ej.: deepseek-chat"
               class="w-full px-3.5 py-2 rounded-xl bg-ivory border border-hairline text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-navy/20 focus:border-navy transition-all"
             />
           </div>
@@ -828,9 +933,11 @@
       const FAVORITES_KEY = 'prontuario_juridico_favorites_v1';
       const ORDER_KEY = 'prontuario_juridico_order_v1';
       const DELETED_PRESETS_KEY = 'prontuario_juridico_deleted_presets_v1';
-      const API_KEY_STORAGE = 'prontuario_juridico_api_key_v1';
-      const MODEL_STORAGE = 'prontuario_juridico_model_v1';
-      const MODELS_CACHE_STORAGE = 'prontuario_juridico_models_cache_v1';
+      const API_KEY_STORAGE = 'prontuario_juridico_deepseek_api_key_v1';
+      const MODEL_STORAGE = 'prontuario_juridico_deepseek_model_v1';
+      const MODELS_CACHE_STORAGE = 'prontuario_juridico_deepseek_models_cache_v1';
+      const DEFAULT_DEEPSEEK_MODEL = 'deepseek-chat';
+      const DEFAULT_DEEPSEEK_MODELS = ['deepseek-chat', 'deepseek-reasoner'];
       const AGY_MODEL_STORAGE = 'prontuario_juridico_agy_model_v1';
       const AGY_MODELS_CACHE_STORAGE = 'prontuario_juridico_agy_models_cache_v1';
       const PENDING_SYNC_KEY = 'prontuario_juridico_pending_sync_v1';
@@ -1007,13 +1114,13 @@
           .filter(f => f.expressionId);
       }
 
-      // Configuración de API de Gemini directa y de puente Antigravity (sin modelo por defecto forzado)
+      // Configuración de API de DeepSeek directa y de puente Antigravity
       let savedApiKey = sanitizeApiKey(loadString(API_KEY_STORAGE, ''));
-      let savedModel = normalizeModelId(loadString(MODEL_STORAGE, ''));
+      let savedModel = normalizeModelId(loadString(MODEL_STORAGE, '')) || (savedApiKey ? DEFAULT_DEEPSEEK_MODEL : '');
       let rawCachedModels = loadJSON(MODELS_CACHE_STORAGE, []);
-      let availableModels = Array.isArray(rawCachedModels)
+      let availableModels = Array.isArray(rawCachedModels) && rawCachedModels.length > 0
         ? Array.from(new Set(rawCachedModels.map(normalizeModelId).filter(Boolean)))
-        : [];
+        : [...DEFAULT_DEEPSEEK_MODELS];
 
       let agySelectedModel = loadString(AGY_MODEL_STORAGE, '');
       let rawAgyCachedModels = loadJSON(AGY_MODELS_CACHE_STORAGE, []);
@@ -1917,64 +2024,17 @@
       }
 
       // =====================================================================
-      // 6. CLIENTE RESILIENTE DE LA API DE GEMINI
+      // 6. CLIENTE RESILIENTE DE LA API DE DEEPSEEK
       // =====================================================================
-      const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
-      const REQUEST_TIMEOUT_MS = 20000;
-      const TOTAL_CALL_TIMEOUT_MS = 45000;
+      const DEEPSEEK_API_BASE = 'https://api.deepseek.com/v1';
+      const REQUEST_TIMEOUT_MS = 25000;
+      const TOTAL_CALL_TIMEOUT_MS = 55000;
       const MODELS_TIMEOUT_MS = 15000;
       const MAX_TRANSIENT_RETRIES = 2;
-      const MAX_CAPABILITY_FALLBACKS = 5;
-
-      const SYNONYMS_RESPONSE_SCHEMA = {
-        type: 'OBJECT',
-        properties: {
-          synonyms: {
-            type: 'ARRAY',
-            items: { type: 'STRING' }
-          }
-        },
-        required: ['synonyms']
-      };
-
-      const IDEA_RESPONSE_SCHEMA = {
-        type: 'OBJECT',
-        properties: {
-          expression: { type: 'STRING' },
-          synonyms: {
-            type: 'ARRAY',
-            items: { type: 'STRING' }
-          }
-        },
-        required: ['expression', 'synonyms']
-      };
-
-      const LEGAL_SAFETY_SETTINGS = [
-        { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_ONLY_HIGH' },
-        { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_ONLY_HIGH' },
-        { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_ONLY_HIGH' },
-        { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_ONLY_HIGH' }
-      ];
-
-      const EXCLUDED_MODEL_PATTERN =
-        /(?:^|[-_.])(tts|image|imagen|audio|veo|embedding|aqa|robotics|computer-use|deep-research|lyria|learnlm|nano-banana|bisheng|vision|live|native-audio|transcribe|translate|medlm|shieldgemma)(?:$|[-_.])/i;
+      const MAX_CAPABILITY_FALLBACKS = 4;
 
       // Caché en memoria de capacidades confirmadas por modelo (evita repetir HTTP 400 en llamadas sucesivas)
       const modelCapabilitiesCache = new Map();
-
-      /**
-       * Determina la configuración de thinking de mínima latencia compatible con cada familia de modelo.
-       */
-      function buildThinkingConfig(modelId) {
-        const m = normalizeModelId(modelId).toLowerCase();
-        if (!m.startsWith('gemini-')) return null;
-        if (m.includes('2.5-pro')) return { thinkingBudget: 128 };
-        if (m.includes('2.5-flash')) return { thinkingBudget: 0 };
-        if (/^gemini-[3-9](?:\.\d+)?-/.test(m)) {
-          return { thinkingLevel: m.includes('pro') ? 'low' : 'minimal' };
-        }
-        return null;
-      }
 
       function getModelCapabilities(modelId) {
         const key = normalizeModelId(modelId);
@@ -1982,65 +2042,43 @@
           return modelCapabilitiesCache.get(key);
         }
         const lower = key.toLowerCase();
-        const isGemma = lower.startsWith('gemma');
-        const thinkingCfg = buildThinkingConfig(key);
+        const isReasoner = lower.includes('reasoner') || lower.includes('r1');
         const caps = {
-          thinking: Boolean(thinkingCfg),
-          thinkingConfig: thinkingCfg,
-          schema: !isGemma,
-          jsonMime: !isGemma,
-          systemInstruction: !isGemma,
-          safetySettings: !isGemma
+          jsonObject: !isReasoner,
+          temperature: !isReasoner,
+          systemMessage: true,
+          isReasoner
         };
         modelCapabilitiesCache.set(key, caps);
         return caps;
       }
 
-      function buildGeminiPayload(systemPrompt, userPrompt, schema, caps) {
-        const generationConfig = {
-          temperature: 0.4,
-          maxOutputTokens: 1024
-        };
-
-        if (caps.jsonMime) {
-          generationConfig.responseMimeType = 'application/json';
-          if (caps.schema && schema) {
-            generationConfig.responseSchema = schema;
-          }
-        }
-
-        if (caps.thinking && caps.thinkingConfig) {
-          generationConfig.thinkingConfig = caps.thinkingConfig;
-        }
-
-        const effectiveUserPrompt = caps.jsonMime
+      function buildDeepSeekPayload(systemPrompt, userPrompt, modelId, caps) {
+        const effectiveUserPrompt = caps.jsonObject
           ? userPrompt
           : `${userPrompt}\n\nDevuelve exclusivamente un objeto JSON válido, sin texto adicional ni bloques markdown.`;
 
+        const messages = caps.systemMessage
+          ? [
+              { role: 'system', content: systemPrompt },
+              { role: 'user', content: effectiveUserPrompt }
+            ]
+          : [
+              { role: 'user', content: `${systemPrompt}\n\n${effectiveUserPrompt}` }
+            ];
+
         const payload = {
-          contents: [
-            {
-              role: 'user',
-              parts: [
-                {
-                  text: caps.systemInstruction
-                    ? effectiveUserPrompt
-                    : `${systemPrompt}\n\n${effectiveUserPrompt}`
-                }
-              ]
-            }
-          ],
-          generationConfig
+          model: modelId,
+          messages,
+          max_tokens: caps.isReasoner ? 2048 : 1024
         };
 
-        if (caps.systemInstruction) {
-          payload.systemInstruction = {
-            parts: [{ text: systemPrompt }]
-          };
+        if (caps.temperature) {
+          payload.temperature = 0.4;
         }
 
-        if (caps.safetySettings) {
-          payload.safetySettings = LEGAL_SAFETY_SETTINGS;
+        if (caps.jsonObject) {
+          payload.response_format = { type: 'json_object' };
         }
 
         return payload;
@@ -2182,12 +2220,16 @@
         return [];
       }
 
-      function parseGoogleErrorBody(errorBodyText) {
+      function parseDeepSeekErrorBody(errorBodyText) {
         try {
           const json = JSON.parse(String(errorBodyText || ''));
           const errObj = json?.error || {};
           return {
-            apiStatus: typeof errObj.status === 'string' ? errObj.status : '',
+            apiStatus: typeof errObj.type === 'string'
+              ? errObj.type
+              : typeof errObj.code === 'string'
+                ? errObj.code
+                : '',
             apiMessage: typeof errObj.message === 'string' ? errObj.message.trim() : ''
           };
         } catch (_) {
@@ -2199,56 +2241,39 @@
       }
 
       function buildFriendlyApiError(status, errorBodyText) {
-        const { apiStatus, apiMessage } = parseGoogleErrorBody(errorBodyText);
+        const { apiStatus, apiMessage } = parseDeepSeekErrorBody(errorBodyText);
         const lower = `${apiStatus} ${apiMessage}`.toLowerCase();
 
         if (status === 401) {
-          return 'API Key inválida o no autorizada (401)';
+          return 'API Key de DeepSeek inválida o no autorizada (401)';
+        }
+        if (status === 402 || lower.includes('insufficient balance') || lower.includes('balance')) {
+          return 'Saldo insuficiente en tu cuenta de DeepSeek (402)';
         }
         if (status === 403) {
-          if (lower.includes('referer') || lower.includes('referrer') || lower.includes('origin')) {
-            return 'API Key bloqueada por restricción de dominio/origen (403)';
-          }
-          if (lower.includes('api key') || lower.includes('api_key')) {
-            return 'API Key inválida (403)';
-          }
           return 'Acceso denegado para este modelo o clave (403)';
         }
-        if (status === 400) {
-          if (lower.includes('api key') || lower.includes('api_key')) {
-            return 'API Key inválida';
-          }
-          if (lower.includes('location') || lower.includes('country') || lower.includes('region')) {
-            return 'Ubicación no soportada por la API de Gemini (400)';
-          }
-          if (lower.includes('billing')) {
-            return 'Este modelo requiere facturación activa en Google AI (400)';
+        if (status === 400 || status === 422) {
+          if (lower.includes('api key') || lower.includes('api_key') || lower.includes('authentication')) {
+            return 'API Key de DeepSeek inválida';
           }
           if (apiMessage) {
             const shortMsg = apiMessage.length > 110 ? apiMessage.slice(0, 107) + '...' : apiMessage;
-            return `Error de solicitud (400): ${shortMsg}`;
+            return `Error de solicitud (${status}): ${shortMsg}`;
           }
-          return 'Error de API (400)';
+          return `Error de API (${status})`;
         }
         if (status === 404) {
-          return 'Modelo no disponible (404). Elige otro en Configuración.';
+          return 'Modelo no disponible en DeepSeek (404). Elige otro en Configuración.';
         }
         if (status === 429) {
-          if (
-            lower.includes('limit: 0') ||
-            lower.includes('per day') ||
-            lower.includes('daily') ||
-            lower.includes('generaterequestsperday')
-          ) {
-            return 'Sin cuota disponible para este modelo (429). Prueba otro modelo.';
-          }
-          return 'Límite temporal de peticiones (429). Intenta en unos segundos.';
+          return 'Límite temporal de peticiones en DeepSeek (429). Intenta en unos segundos.';
         }
         if (status === 503) {
-          return 'Servicio de Gemini saturado (503). Intenta nuevamente.';
+          return 'Servicio de DeepSeek saturado (503). Intenta nuevamente.';
         }
         if (status >= 500) {
-          return `Error temporal del servidor (${status})`;
+          return `Error temporal del servidor de DeepSeek (${status})`;
         }
         return `Error de API (${status})`;
       }
@@ -2258,10 +2283,10 @@
         return (
           lower.includes('api key') ||
           lower.includes('api_key') ||
-          lower.includes('failed_precondition') ||
-          lower.includes('location') ||
-          lower.includes('country') ||
-          lower.includes('billing') ||
+          lower.includes('authentication') ||
+          lower.includes('balance') ||
+          lower.includes('model_not_found') ||
+          lower.includes('invalid_model') ||
           lower.includes('permission')
         );
       }
@@ -2269,68 +2294,31 @@
       function downgradeCapabilitiesFor400(caps, apiMessage) {
         const lower = String(apiMessage || '').toLowerCase();
 
-        if (
-          caps.thinking &&
-          (lower.includes('thinking') || lower.includes('budget') || lower.includes('level'))
-        ) {
-          if (caps.thinkingConfig && caps.thinkingConfig.thinkingLevel === 'minimal') {
-            caps.thinkingConfig = { thinkingLevel: 'low' };
-          } else {
-            caps.thinking = false;
-            caps.thinkingConfig = null;
-          }
+        if (caps.jsonObject && (lower.includes('response_format') || lower.includes('json'))) {
+          caps.jsonObject = false;
           return true;
         }
 
-        if (caps.safetySettings && (lower.includes('safety') || lower.includes('harm'))) {
-          caps.safetySettings = false;
+        if (caps.temperature && lower.includes('temperature')) {
+          caps.temperature = false;
           return true;
         }
 
-        if (caps.schema && (lower.includes('schema') || lower.includes('responseschema'))) {
-          caps.schema = false;
+        if (caps.systemMessage && lower.includes('system')) {
+          caps.systemMessage = false;
           return true;
         }
 
-        if (
-          caps.jsonMime &&
-          (lower.includes('mime') || lower.includes('json') || lower.includes('generationconfig'))
-        ) {
-          caps.schema = false;
-          caps.jsonMime = false;
+        if (caps.jsonObject) {
+          caps.jsonObject = false;
           return true;
         }
-
-        if (
-          caps.systemInstruction &&
-          (lower.includes('developer instruction') ||
-            lower.includes('system_instruction') ||
-            lower.includes('systeminstruction'))
-        ) {
-          caps.systemInstruction = false;
+        if (caps.temperature) {
+          caps.temperature = false;
           return true;
         }
-
-        // Fallback escalonado genérico cuando el mensaje 400 no especifica el campo exacto
-        if (caps.thinking) {
-          caps.thinking = false;
-          caps.thinkingConfig = null;
-          return true;
-        }
-        if (caps.schema) {
-          caps.schema = false;
-          return true;
-        }
-        if (caps.safetySettings) {
-          caps.safetySettings = false;
-          return true;
-        }
-        if (caps.jsonMime) {
-          caps.jsonMime = false;
-          return true;
-        }
-        if (caps.systemInstruction) {
-          caps.systemInstruction = false;
+        if (caps.systemMessage) {
+          caps.systemMessage = false;
           return true;
         }
         return false;
@@ -2397,7 +2385,7 @@
             abortErr.code = 'ABORTED';
             throw abortErr;
           }
-          const netErr = new Error('Error de red al conectar con Gemini');
+          const netErr = new Error('Error de red al conectar con DeepSeek');
           netErr.code = 'NETWORK';
           netErr.retryable = true;
           netErr.cause = err;
@@ -2425,44 +2413,23 @@
         return base + jitter;
       }
 
-      function isHardQuota429(errorBodyText) {
-        const lower = String(errorBodyText || '').toLowerCase();
-        return (
-          lower.includes('limit: 0') ||
-          lower.includes('per day') ||
-          lower.includes('daily') ||
-          lower.includes('generaterequestsperday')
-        );
-      }
+      function extractDeepSeekText(data) {
+        const choices = Array.isArray(data?.choices) ? data.choices : [];
+        const choice = choices[0] || null;
 
-      function extractCandidateText(data) {
-        const blockReason = data?.promptFeedback?.blockReason;
-        const candidates = Array.isArray(data?.candidates) ? data.candidates : [];
-        const candidate = candidates[0] || null;
-
-        if (!candidate) {
-          if (blockReason) {
-            throw new Error(`Solicitud bloqueada por el modelo (${blockReason})`);
-          }
+        if (!choice) {
           throw new Error('Respuesta vacía del modelo');
         }
 
-        const finishReason = candidate.finishReason;
-        const parts = Array.isArray(candidate?.content?.parts) ? candidate.content.parts : [];
-        const answerText = parts
-          .filter(p => p && p.thought !== true && typeof p.text === 'string')
-          .map(p => p.text)
-          .join('')
-          .trim();
+        const finishReason = choice.finish_reason || '';
+        const content = choice?.message?.content;
+        const answerText = typeof content === 'string' ? content.trim() : '';
 
         if (!answerText) {
-          if (finishReason === 'SAFETY' || finishReason === 'PROHIBITED_CONTENT' || finishReason === 'BLOCKLIST') {
+          if (finishReason === 'content_filter') {
             throw new Error('Respuesta bloqueada por filtro de seguridad del modelo');
           }
-          if (finishReason === 'RECITATION') {
-            throw new Error('Respuesta bloqueada por restricción de citación');
-          }
-          if (finishReason === 'MAX_TOKENS') {
+          if (finishReason === 'length') {
             throw new Error('Respuesta incompleta por límite de tokens');
           }
           throw new Error('Respuesta vacía del modelo');
@@ -2472,16 +2439,16 @@
       }
 
       /**
-       * Ejecuta la llamada a Gemini API con baja latencia (thinkingConfig por familia),
+       * Ejecuta la llamada a DeepSeek API (/v1/chat/completions) con JSON estructurado,
        * degradación progresiva con caché por modelo, timeouts, cancelación y reintentos en errores transitorios.
        */
-      async function callGeminiAPI(systemPrompt, userPrompt, options = {}) {
-        const { schema = null, signal = null } = options;
+      async function callDeepSeekAPI(systemPrompt, userPrompt, options = {}) {
+        const { signal = null } = options;
         const apiKey = sanitizeApiKey(savedApiKey);
-        const selectedModel = normalizeModelId(savedModel);
+        const selectedModel = normalizeModelId(savedModel) || DEFAULT_DEEPSEEK_MODEL;
 
         if (!apiKey) {
-          const err = new Error('Configura tu API Key');
+          const err = new Error('Configura tu API Key de DeepSeek');
           err.code = 'NO_API_KEY';
           throw err;
         }
@@ -2491,12 +2458,9 @@
           throw err;
         }
 
-        const apiUrl = `${GEMINI_API_BASE}/models/${encodeURIComponent(selectedModel)}:generateContent`;
+        const apiUrl = `${DEEPSEEK_API_BASE}/chat/completions`;
         const baseCaps = getModelCapabilities(selectedModel);
-        const caps = {
-          ...baseCaps,
-          thinkingConfig: baseCaps.thinkingConfig ? { ...baseCaps.thinkingConfig } : null
-        };
+        const caps = { ...baseCaps };
         const startedAt = Date.now();
         const deadline = startedAt + TOTAL_CALL_TIMEOUT_MS;
 
@@ -2506,12 +2470,12 @@
         while (true) {
           const remaining = deadline - Date.now();
           if (remaining <= 1500) {
-            const err = new Error('Tiempo de espera agotado al conectar con Gemini');
+            const err = new Error('Tiempo de espera agotado al conectar con DeepSeek');
             err.code = 'TIMEOUT';
             throw err;
           }
 
-          const payload = buildGeminiPayload(systemPrompt, userPrompt, schema, caps);
+          const payload = buildDeepSeekPayload(systemPrompt, userPrompt, selectedModel, caps);
           const attemptTimeout = Math.min(REQUEST_TIMEOUT_MS, remaining);
 
           let response;
@@ -2522,7 +2486,7 @@
                 method: 'POST',
                 headers: {
                   'Content-Type': 'application/json',
-                  'x-goog-api-key': apiKey
+                  Authorization: `Bearer ${apiKey}`
                 },
                 body: JSON.stringify(payload)
               },
@@ -2532,7 +2496,7 @@
           } catch (err) {
             if (err && err.code === 'ABORTED') throw err;
 
-            console.error('[Prontuario Jurídico][Gemini]', {
+            console.error('[Prontuario Jurídico][DeepSeek]', {
               model: selectedModel,
               code: err?.code || 'NETWORK',
               message: err?.message,
@@ -2557,20 +2521,20 @@
             try {
               data = await response.json();
             } catch (jsonErr) {
-              console.error('[Prontuario Jurídico][Gemini] JSON HTTP inválido:', jsonErr);
+              console.error('[Prontuario Jurídico][DeepSeek] JSON HTTP inválido:', jsonErr);
               throw new Error('Respuesta HTTP inválida del servidor');
             }
 
-            const { answerText, finishReason } = extractCandidateText(data);
+            const { answerText, finishReason } = extractDeepSeekText(data);
             try {
               return parseDefensiveJSON(answerText);
             } catch (parseErr) {
-              console.error('[Prontuario Jurídico][Gemini] Error al parsear respuesta:', {
+              console.error('[Prontuario Jurídico][DeepSeek] Error al parsear respuesta:', {
                 model: selectedModel,
                 finishReason,
                 preview: answerText.slice(0, 260)
               });
-              if (finishReason === 'MAX_TOKENS') {
+              if (finishReason === 'length') {
                 throw new Error('Respuesta incompleta (límite de tokens)');
               }
               throw new Error('Respuesta con formato inválido');
@@ -2578,10 +2542,10 @@
           }
 
           const errBody = await response.text().catch(() => '');
-          const { apiStatus, apiMessage } = parseGoogleErrorBody(errBody);
+          const { apiStatus, apiMessage } = parseDeepSeekErrorBody(errBody);
           const status = response.status;
 
-          console.error('[Prontuario Jurídico][Gemini] Error HTTP:', {
+          console.error('[Prontuario Jurídico][DeepSeek] Error HTTP:', {
             model: selectedModel,
             status,
             apiStatus,
@@ -2599,11 +2563,11 @@
 
           // Reintentos con backoff ante errores transitorios del servidor o límites momentáneos
           const isTransientStatus =
+            status === 429 ||
             status === 500 ||
             status === 502 ||
             status === 503 ||
-            status === 504 ||
-            (status === 429 && !isHardQuota429(errBody));
+            status === 504;
 
           if (isTransientStatus && transientAttempt < MAX_TRANSIENT_RETRIES) {
             const delayMs = computeRetryDelayMs(response, transientAttempt);
@@ -2642,10 +2606,7 @@
           `{"synonyms": [...]}\n` +
           `Incluye entre 8 y 10 equivalencias breves en español formal y jurídico, directamente sustituibles, sin frases largas ni explicaciones.`;
 
-        const parsed = await callGeminiAPI(systemPrompt, userPrompt, {
-          schema: SYNONYMS_RESPONSE_SCHEMA,
-          signal
-        });
+        const parsed = await callDeepSeekAPI(systemPrompt, userPrompt, { signal });
         const synonyms = extractSynonymsList(parsed);
         if (synonyms.length === 0) {
           throw new Error('Sin equivalencias válidas');
@@ -2679,10 +2640,7 @@
           `- "expression": conector breve reutilizable (1 a 4 palabras) con mayúscula inicial.\n` +
           `- "synonyms": 8 a 10 equivalencias formales o jurídicas breves.`;
 
-        const parsed = await callGeminiAPI(systemPrompt, userPrompt, {
-          schema: IDEA_RESPONSE_SCHEMA,
-          signal
-        });
+        const parsed = await callDeepSeekAPI(systemPrompt, userPrompt, { signal });
         const rawExpr = String(parsed?.expression || parsed?.conector || parsed?.label || '')
           .trim()
           .replace(/^["«']+|["»'.:;]+$/g, '');
@@ -2716,109 +2674,64 @@
           `Equivalencias ya existentes (PROHIBIDO repetirlas): ${JSON.stringify(item.synonyms)}.\n` +
           `Genera entre 5 y 7 equivalencias formales/jurídicas NUEVAS y breves dentro de {"synonyms":[...]}.`;
 
-        const parsed = await callGeminiAPI(systemPrompt, userPrompt, {
-          schema: SYNONYMS_RESPONSE_SCHEMA,
-          signal
-        });
+        const parsed = await callDeepSeekAPI(systemPrompt, userPrompt, { signal });
         return extractSynonymsList(parsed);
       }
 
-      function parseModelVersionScore(modelId) {
-        const m = modelId.match(/gemini-(\d+(?:\.\d+)?)/i);
-        if (!m) return 0;
-        const num = Number(m[1]);
-        return Number.isFinite(num) ? Math.round(num * 100) : 0;
-      }
-
-      function rankModelForFastJson(modelId) {
+      function rankDeepSeekModel(modelId) {
         const lower = modelId.toLowerCase();
-        const isGemini = lower.startsWith('gemini-');
-        const versionScore = parseModelVersionScore(lower);
-        const isLegacy = versionScore > 0 && versionScore < 250;
-        const isPreviewOrExp = /(preview|exp|experimental|001|002|\d{2}-\d{2,4})/.test(lower);
-
-        let tier = 4;
-        if (isGemini) {
-          if (lower.includes('flash-lite') && !isLegacy) tier = 0;
-          else if (lower.includes('flash') && !isLegacy) tier = 1;
-          else if (lower.includes('pro') && !isLegacy) tier = 2;
-          else tier = 3;
-        }
-
-        return { tier, versionScore, isPreviewOrExp: isPreviewOrExp ? 1 : 0 };
+        if (lower === 'deepseek-chat') return 0;
+        if (lower === 'deepseek-reasoner') return 1;
+        if (lower.includes('chat')) return 2;
+        if (lower.includes('reasoner')) return 3;
+        return 4;
       }
 
       /**
-       * Consulta la lista completa y paginada de modelos de texto disponibles para la API Key,
-       * filtrando modelos incompatibles (audio/imagen/tts/robótica) y priorizando los Flash más rápidos.
+       * Consulta los modelos disponibles en la cuenta de DeepSeek (/v1/models),
+       * priorizando deepseek-chat (más rápido para JSON).
        */
       async function fetchAccountModels(apiKey, signal) {
         const cleanKey = sanitizeApiKey(apiKey);
-        const allValidIds = [];
-        let pageToken = '';
-        let pageCount = 0;
-        const MAX_PAGES = 5;
+        const url = `${DEEPSEEK_API_BASE}/models`;
 
-        while (pageCount < MAX_PAGES) {
-          const params = new URLSearchParams({ pageSize: '1000' });
-          if (pageToken) params.set('pageToken', pageToken);
-          const url = `${GEMINI_API_BASE}/models?${params.toString()}`;
-
-          let response;
-          try {
-            response = await fetchWithTimeout(
-              url,
-              {
-                method: 'GET',
-                headers: { 'x-goog-api-key': cleanKey }
-              },
-              MODELS_TIMEOUT_MS,
-              signal
-            );
-          } catch (err) {
-            if (err && err.code === 'ABORTED') throw err;
-            console.error('[Prontuario Jurídico][Gemini] Error listando modelos:', err);
-            throw err;
-          }
-
-          if (!response.ok) {
-            const errBody = await response.text().catch(() => '');
-            console.error('[Prontuario Jurídico][Gemini] Error HTTP listando modelos:', {
-              status: response.status,
-              ...parseGoogleErrorBody(errBody)
-            });
-            throw new Error(buildFriendlyApiError(response.status, errBody));
-          }
-
-          const data = await response.json();
-          const models = Array.isArray(data?.models) ? data.models : [];
-
-          for (const m of models) {
-            if (
-              m &&
-              typeof m.name === 'string' &&
-              Array.isArray(m.supportedGenerationMethods) &&
-              m.supportedGenerationMethods.includes('generateContent')
-            ) {
-              const id = normalizeModelId(m.name);
-              if (id && !EXCLUDED_MODEL_PATTERN.test(id)) {
-                allValidIds.push(id);
-              }
-            }
-          }
-
-          pageCount++;
-          pageToken = typeof data?.nextPageToken === 'string' ? data.nextPageToken.trim() : '';
-          if (!pageToken) break;
+        let response;
+        try {
+          response = await fetchWithTimeout(
+            url,
+            {
+              method: 'GET',
+              headers: { Authorization: `Bearer ${cleanKey}` }
+            },
+            MODELS_TIMEOUT_MS,
+            signal
+          );
+        } catch (err) {
+          if (err && err.code === 'ABORTED') throw err;
+          console.error('[Prontuario Jurídico][DeepSeek] Error listando modelos:', err);
+          throw err;
         }
 
-        const unique = Array.from(new Set(allValidIds));
+        if (!response.ok) {
+          const errBody = await response.text().catch(() => '');
+          console.error('[Prontuario Jurídico][DeepSeek] Error HTTP listando modelos:', {
+            status: response.status,
+            ...parseDeepSeekErrorBody(errBody)
+          });
+          throw new Error(buildFriendlyApiError(response.status, errBody));
+        }
+
+        const data = await response.json();
+        const models = Array.isArray(data?.data) ? data.data : [];
+        const ids = models
+          .map(m => (m && typeof m.id === 'string' ? normalizeModelId(m.id) : ''))
+          .filter(Boolean);
+
+        const unique = Array.from(new Set(ids.length > 0 ? ids : DEFAULT_DEEPSEEK_MODELS));
         unique.sort((a, b) => {
-          const ra = rankModelForFastJson(a);
-          const rb = rankModelForFastJson(b);
-          if (ra.tier !== rb.tier) return ra.tier - rb.tier;
-          if (ra.versionScore !== rb.versionScore) return rb.versionScore - ra.versionScore;
-          if (ra.isPreviewOrExp !== rb.isPreviewOrExp) return ra.isPreviewOrExp - rb.isPreviewOrExp;
+          const ra = rankDeepSeekModel(a);
+          const rb = rankDeepSeekModel(b);
+          if (ra !== rb) return ra - rb;
           return a.localeCompare(b);
         });
 
@@ -2912,6 +2825,9 @@
               confirmDeleteCustom = false;
               renderGrid();
               renderDetail();
+              focusDetailStage();
+            } else if (id === selectedId) {
+              focusDetailStage();
             }
           });
 
@@ -2975,6 +2891,17 @@
         }
       }
 
+      function focusDetailStage() {
+        if (!detailPanel) return;
+        detailPanel.classList.remove('is-spotlight');
+        void detailPanel.offsetWidth;
+        detailPanel.classList.add('is-spotlight');
+        const rect = detailPanel.getBoundingClientRect();
+        if (rect.top < 12 || rect.top > window.innerHeight * 0.55) {
+          detailPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+
       function renderDetail() {
         const item = getItemById(selectedId);
         if (!item) {
@@ -2992,63 +2919,21 @@
         const canMovePrev = exprIndex > 0;
         const canMoveNext = exprIndex !== -1 && exprIndex < allItems.length - 1;
 
-        const headerLeft = isEditingLabel
-          ? `
-            <form id="editLabelForm" class="flex flex-wrap items-center gap-2 flex-1 min-w-0">
-              <input
-                type="text"
-                id="editLabelInput"
-                value="${escapeHtml(item.label)}"
-                aria-label="Nombre de la expresión"
-                class="flex-1 min-w-[160px] px-3 py-1.5 rounded-lg bg-ivory border border-navy/50 text-sm sm:text-base font-medium text-ink focus:outline-none focus:ring-2 focus:ring-navy/20"
-                required
-              />
-              <div class="inline-flex items-center rounded-lg border border-hairline bg-ivory overflow-hidden" title="Cambiar posición en la cuadrícula">
-                <button
-                  type="button"
-                  id="moveExprPrevBtn"
-                  ${canMovePrev ? '' : 'disabled'}
-                  aria-label="Mover expresión antes"
-                  title="Mover antes"
-                  class="px-2 py-1.5 text-xs font-medium text-muted hover:text-navy hover:bg-navy-soft disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                >←</button>
-                <button
-                  type="button"
-                  id="moveExprNextBtn"
-                  ${canMoveNext ? '' : 'disabled'}
-                  aria-label="Mover expresión después"
-                  title="Mover después"
-                  class="px-2 py-1.5 text-xs font-medium text-muted hover:text-navy hover:bg-navy-soft border-l border-hairline disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                >→</button>
-              </div>
-              <button
-                type="submit"
-                class="px-3 py-1.5 rounded-lg bg-navy hover:bg-navy-hover text-white text-xs font-medium transition-colors cursor-pointer"
-              >
-                Listo
-              </button>
-            </form>
-          `
-          : `
-            <div class="flex flex-wrap items-center gap-2.5 min-w-0">
-              <h2 class="font-editorial text-xl sm:text-2xl font-bold text-ink tracking-tight">
-                ${escapeHtml(item.label)}
-              </h2>
-              <button
-                type="button"
-                id="editLabelBtn"
-                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-ivory hover:bg-navy-soft border border-hairline text-muted hover:text-navy text-xs font-medium transition-colors cursor-pointer"
-              >
-                <svg class="icon-svg" width="14" height="14" style="width:14px;height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 20h9" />
-                  <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-                </svg>
-                <span>Editar</span>
-              </button>
-            </div>
-          `;
+        const editBtnHtml = `
+          <button
+            type="button"
+            id="editLabelBtn"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-ivory hover:bg-navy-soft border border-hairline text-muted hover:text-navy text-xs font-medium transition-colors cursor-pointer"
+          >
+            <svg class="icon-svg" width="13" height="13" style="width:13px;height:13px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+            </svg>
+            <span>Editar</span>
+          </button>
+        `;
 
-        const headerRight = confirmDeleteCustom
+        const deleteControlHtml = confirmDeleteCustom
           ? `
             <div class="flex items-center gap-1.5 text-xs">
               <button
@@ -3075,6 +2960,63 @@
             >
               Eliminar
             </button>
+          `;
+
+        const headerHtml = isEditingLabel
+          ? `
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-hairline/80">
+              <form id="editLabelForm" class="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+                <input
+                  type="text"
+                  id="editLabelInput"
+                  value="${escapeHtml(item.label)}"
+                  aria-label="Nombre de la expresión"
+                  class="flex-1 min-w-[160px] px-3 py-1.5 rounded-lg bg-ivory border border-navy/50 text-sm sm:text-base font-medium text-ink focus:outline-none focus:ring-2 focus:ring-navy/20"
+                  required
+                />
+                <div class="inline-flex items-center rounded-lg border border-hairline bg-ivory overflow-hidden" title="Cambiar posición en la cuadrícula">
+                  <button
+                    type="button"
+                    id="moveExprPrevBtn"
+                    ${canMovePrev ? '' : 'disabled'}
+                    aria-label="Mover expresión antes"
+                    title="Mover antes"
+                    class="px-2 py-1.5 text-xs font-medium text-muted hover:text-navy hover:bg-navy-soft disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  >←</button>
+                  <button
+                    type="button"
+                    id="moveExprNextBtn"
+                    ${canMoveNext ? '' : 'disabled'}
+                    aria-label="Mover expresión después"
+                    title="Mover después"
+                    class="px-2 py-1.5 text-xs font-medium text-muted hover:text-navy hover:bg-navy-soft border-l border-hairline disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  >→</button>
+                </div>
+                <button
+                  type="submit"
+                  class="px-3 py-1.5 rounded-lg bg-navy hover:bg-navy-hover text-white text-xs font-medium transition-colors cursor-pointer"
+                >
+                  Listo
+                </button>
+              </form>
+              ${deleteControlHtml}
+            </div>
+          `
+          : `
+            <div class="space-y-3 pb-4 border-b border-hairline/80">
+              <div class="flex items-center justify-between gap-2">
+                <span class="expr-index-header">
+                  ${item.synonyms.length} ${item.synonyms.length === 1 ? 'equivalencia' : 'equivalencias'}
+                </span>
+                <div class="flex items-center gap-1.5">
+                  ${editBtnHtml}
+                  ${deleteControlHtml}
+                </div>
+              </div>
+              <h2 class="font-editorial detail-stage-title font-bold text-ink text-center">
+                ${escapeHtml(item.label)}
+              </h2>
+            </div>
           `;
 
         let chipsHtml = '';
@@ -3160,16 +3102,16 @@
               ? 'bg-gold-soft hover:bg-navy text-ink hover:text-white border-gold-border hover:border-navy'
               : matchesSearch
                 ? 'bg-navy-soft hover:bg-navy text-navy hover:text-white border-navy/40 hover:border-navy'
-                : 'bg-ivory hover:bg-navy text-ink hover:text-white border-hairline hover:border-navy';
+                : 'bg-surface hover:bg-navy text-ink hover:text-white border-navy/20 hover:border-navy';
 
             return `
               <button
                 type="button"
                 data-synonym="${escapeHtml(syn)}"
-                class="syn-chip group inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-sm font-medium transition-colors cursor-pointer ${chipClasses}"
+                class="syn-chip syn-chip-hero group inline-flex items-center gap-2 border cursor-pointer ${chipClasses}"
               >
                 ${fav ? `
-                  <svg class="icon-svg text-gold group-hover:text-amber-300" width="14" height="14" style="width:14px;height:14px;" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <svg class="icon-svg text-gold group-hover:text-amber-300" width="15" height="15" style="width:15px;height:15px;" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <path d="M12 2.4l2.92 5.92 6.53.95-4.73 4.61 1.12 6.51L12 17.32l-5.84 3.07 1.12-6.51L2.55 9.27l6.53-.95L12 2.4z" />
                   </svg>
                 ` : ''}
@@ -3185,26 +3127,31 @@
         const moreBtnHtml = isEditingLabel
           ? ''
           : `
-            <button
-              type="button"
-              id="moreAlternativesBtn"
-              ${isGenThis ? 'disabled' : ''}
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-dashed border-navy/45 hover:border-navy bg-navy-soft/65 hover:bg-navy-soft disabled:opacity-65 disabled:cursor-wait text-navy text-sm font-medium transition-colors cursor-pointer"
-            >
-              ${isGenThis ? `
-                <svg class="icon-svg spin-icon" width="16" height="16" style="width:16px;height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
-                  <circle cx="12" cy="12" r="9" stroke-opacity="0.25" />
-                  <path d="M21 12a9 9 0 0 0-9-9" stroke-linecap="round" />
-                </svg>
-                <span>Generando...</span>
-              ` : `
-                <svg class="icon-svg" width="16" height="16" style="width:16px;height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <line x1="12" y1="5" x2="12" y2="19" />
-                  <line x1="5" y1="12" x2="19" y2="12" />
-                </svg>
-                <span>Más alternativas</span>
-              `}
-            </button>
+            <div class="flex flex-col items-center gap-2 pt-2">
+              <button
+                type="button"
+                id="moreAlternativesBtn"
+                ${isGenThis ? 'disabled' : ''}
+                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-dashed border-navy/45 hover:border-navy bg-navy-soft/65 hover:bg-navy-soft disabled:opacity-65 disabled:cursor-wait text-navy text-xs sm:text-sm font-medium transition-colors cursor-pointer"
+              >
+                ${isGenThis ? `
+                  <svg class="icon-svg spin-icon" width="15" height="15" style="width:15px;height:15px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" stroke-opacity="0.25" />
+                    <path d="M21 12a9 9 0 0 0-9-9" stroke-linecap="round" />
+                  </svg>
+                  <span>Generando...</span>
+                ` : `
+                  <svg class="icon-svg" width="15" height="15" style="width:15px;height:15px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                  </svg>
+                  <span>Más alternativas</span>
+                `}
+              </button>
+              <p class="text-[11px] text-muted/85 text-center">
+                Toca cualquier equivalencia para copiar y guardar ★
+              </p>
+            </div>
           `;
 
         const manualSynFormHtml = isEditingLabel
@@ -3232,22 +3179,19 @@
 
         const errorNoticeHtml = thisErrorMsg
           ? `
-            <div role="alert" class="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2">
+            <div role="alert" class="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2 text-center">
               ${escapeHtml(thisErrorMsg)}
             </div>
           `
           : '';
 
         detailPanel.innerHTML = `
-          <div class="space-y-4 animate-panel">
-            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-hairline/80">
-              ${headerLeft}
-              ${headerRight}
+          <div class="space-y-5 animate-panel">
+            ${headerHtml}
+            <div class="${isEditingLabel ? 'flex flex-wrap items-center gap-2' : 'syn-stage-grid py-1'}">
+              ${chipsHtml || (isEditingLabel ? '<span class="text-xs text-muted">Sin palabras aún. Añade una abajo.</span>' : '<span class="text-sm text-muted">Sin equivalencias aún.</span>')}
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              ${chipsHtml || (isEditingLabel ? '<span class="text-xs text-muted">Sin palabras aún. Añade una abajo.</span>' : '')}
-              ${moreBtnHtml}
-            </div>
+            ${moreBtnHtml}
             ${manualSynFormHtml}
             ${errorNoticeHtml}
           </div>
@@ -4260,11 +4204,16 @@
               ? normalizeModelId(customModelInput.value)
               : normalizeModelId(modelSelect.value);
 
-          const preserved = activeChoice && fetched.includes(activeChoice) ? activeChoice : '';
+          const preserved =
+            activeChoice && fetched.includes(activeChoice)
+              ? activeChoice
+              : fetched.includes(DEFAULT_DEEPSEEK_MODEL)
+                ? DEFAULT_DEEPSEEK_MODEL
+                : fetched[0] || '';
           populateModelSelect(availableModels, preserved);
 
           if (preserved) {
-            showSettingsFeedback(`${fetched.length} modelos cargados.`, false);
+            showSettingsFeedback(`${fetched.length} modelos de DeepSeek cargados.`, false);
           } else {
             showSettingsFeedback(`${fetched.length} modelos cargados. Selecciona uno.`, false);
           }
@@ -4304,17 +4253,18 @@
           return;
         }
 
-        settingsModalTitle.textContent = 'API de Gemini';
+        settingsModalTitle.textContent = 'API de DeepSeek';
         apiKeyFieldGroup.classList.remove('hidden');
         loadAccountModelsLabel.textContent = 'Cargar modelos de mi cuenta';
-        customModelInput.placeholder = 'Ej.: gemini-2.5-flash';
+        customModelInput.placeholder = 'Ej.: deepseek-chat';
 
         apiKeyInput.type = 'password';
         eyeOpenIcon.classList.remove('hidden');
         eyeClosedIcon.classList.add('hidden');
 
         apiKeyInput.value = savedApiKey;
-        populateModelSelect(availableModels, savedModel);
+        const modelsToShow = availableModels.length > 0 ? availableModels : DEFAULT_DEEPSEEK_MODELS;
+        populateModelSelect(modelsToShow, savedModel || DEFAULT_DEEPSEEK_MODEL);
         deleteKeyBtn.classList.toggle('hidden', !savedApiKey);
 
         settingsModal.classList.remove('hidden');
@@ -4327,11 +4277,6 @@
             apiKeyInput.focus();
           }
         }, 20);
-
-        // Si ya hay API Key pero aún no se cargaron modelos de la cuenta, consultarlos automáticamente
-        if (savedApiKey && availableModels.length === 0) {
-          loadModelsForKey(savedApiKey, { isAuto: true });
-        }
       }
 
       function closeSettingsModal() {
@@ -4373,14 +4318,14 @@
         if (bridgeConnected) return;
         if (autoLoadModelsTimer) clearTimeout(autoLoadModelsTimer);
         const candidateKey = sanitizeApiKey(apiKeyInput.value);
-        if (candidateKey.length < 30 || candidateKey === lastFetchedModelsKey) return;
+        if (candidateKey.length < 20 || candidateKey === lastFetchedModelsKey) return;
 
         autoLoadModelsTimer = setTimeout(() => {
           autoLoadModelsTimer = null;
           const latestKey = sanitizeApiKey(apiKeyInput.value);
           if (
             !settingsModal.classList.contains('hidden') &&
-            latestKey.length >= 30 &&
+            latestKey.length >= 20 &&
             latestKey !== lastFetchedModelsKey
           ) {
             loadModelsForKey(latestKey, { isAuto: true });
@@ -4399,7 +4344,7 @@
         }
       });
 
-      // Cargar modelos reales disponibles (Antigravity o cuenta de Gemini)
+      // Cargar modelos reales disponibles (Antigravity o cuenta de DeepSeek)
       loadAccountModelsBtn.addEventListener('click', () => {
         if (bridgeConnected) {
           loadBridgeModels({ refresh: true, isAuto: false });
@@ -4457,9 +4402,7 @@
         }
 
         if (keyVal && !chosenModel) {
-          showSettingsFeedback('Selecciona un modelo antes de guardar.', true);
-          modelSelect.focus();
-          return;
+          chosenModel = DEFAULT_DEEPSEEK_MODEL;
         }
 
         savedApiKey = keyVal;
@@ -4488,13 +4431,13 @@
         }
         savedApiKey = '';
         savedModel = '';
-        availableModels = [];
+        availableModels = [...DEFAULT_DEEPSEEK_MODELS];
         lastFetchedModelsKey = '';
         apiKeyInput.value = '';
         saveString(API_KEY_STORAGE, '');
         saveString(MODEL_STORAGE, '');
         saveJSON(MODELS_CACHE_STORAGE, []);
-        populateModelSelect([], '');
+        populateModelSelect(availableModels, DEFAULT_DEEPSEEK_MODEL);
         updateApiStatusIndicator();
         deleteKeyBtn.classList.add('hidden');
         clearSettingsFeedback();
